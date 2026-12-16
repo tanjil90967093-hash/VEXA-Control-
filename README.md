@@ -46,9 +46,9 @@ The workflow at `.github/workflows/build-apk.yml` runs automatically on every pu
 3. Select **Build VEXA Control Debug APK** (or tap **Run workflow** to trigger manually).
 4. Once the job turns green:
    - Unit & Robolectric tests (`:app:testDebugUnitTest`) passed.
-   - Debug APK (`com.vexa.control`) was aligned, signed (v1/v2/v3), and verified.
-5. Scroll down to **Artifacts** and tap **`VEXA-Control-debug.apk`** to download the APK directly (no unzip needed), or **`VEXA-Control-debug-apk`** if you prefer the ZIP archive.
-6. Tap `VEXA-Control-debug.apk` from your phone's **Files** app (not inside a ZIP previewer) and allow **Install unknown apps** for your file manager when prompted.
+   - APK (`com.tanjil.developer`) was aligned, signed (v2/v3), and verified.
+5. Scroll down to **Artifacts** and tap the single **`VEXA-Control.apk`** artifact to download directly (no ZIP extraction needed).
+6. Tap `VEXA-Control.apk` from your phone's **Files** app and allow **Install unknown apps** for your file manager when prompted.
 
 ---
 
@@ -61,8 +61,8 @@ The workflow at `.github/workflows/build-apk.yml` runs automatically on every pu
 
 ### Android APK Installation ("The app wasn't installed")
 - **Play Protect prompt:** Instead of turning Play Protect off mid-install, tap **More details → Install anyway** on the Play Protect dialog, or turn Play Protect off cleanly before starting a fresh install from the **Files** app.
-- **Hidden leftover package or signature conflict:** Check **Settings → Apps → See all apps** (and any **Private Space**, **Work Profile**, or **Second User** on your phone) for `VEXA Control`, `com.vexa.control`, or `com.example` and uninstall completely (do not check "Keep app data").
-- **ZIP viewer / browser cache failures:** Download **`VEXA-Control-debug.apk`** directly (no ZIP) or extract completely into `Downloads` first and install from Google **Files**.
+- **Hidden leftover package or signature conflict:** Check **Settings → Apps → See all apps** (and any **Private Space**, **Work Profile**, or **Second User** on your phone) for old builds (`VEXA Control`, `com.tanjil.developer`, `com.vexa.control`, or `com.example`) and uninstall completely (do not check "Keep app data").
+- **Browser / ZIP viewer failures:** Download **`VEXA-Control.apk`** directly and open it from Google **Files**.
 
 ### Device & OEM Runtime Issues
 - **Floating overlay doesn't appear on Xiaomi / Redmi / POCO (MIUI / HyperOS):**

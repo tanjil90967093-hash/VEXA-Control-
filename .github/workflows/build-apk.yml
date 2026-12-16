@@ -10,6 +10,8 @@ jobs:
   build-apk:
     name: Test & Assemble Debug APK
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
 
     steps:
       - name: Checkout repository
@@ -45,13 +47,13 @@ jobs:
               keytool -genkeypair -v -keystore debug.keystore -storetype PKCS12 \
                 -storepass android -alias androiddebugkey -keypass android \
                 -keyalg RSA -keysize 2048 -startdate "2024/01/01 00:00:00" -validity 10000 \
-                -dname "CN=Android Debug,O=Android,C=US"
+                -dname "CN=Tanjil Developer,O=Tanjil Developer,C=BD"
             fi
           elif [ ! -f debug.keystore ]; then
             keytool -genkeypair -v -keystore debug.keystore -storetype PKCS12 \
               -storepass android -alias androiddebugkey -keypass android \
               -keyalg RSA -keysize 2048 -startdate "2024/01/01 00:00:00" -validity 10000 \
-              -dname "CN=Android Debug,O=Android,C=US"
+              -dname "CN=Tanjil Developer,O=Tanjil Developer,C=BD"
           fi
           keytool -list -v -keystore debug.keystore -storepass android | grep -E "Alias name:|Valid from:|SHA256:"
 
@@ -89,27 +91,31 @@ jobs:
             --v1-signing-enabled true \
             --v2-signing-enabled true \
             --v3-signing-enabled true \
-            --out dist/VEXA-Control-debug.apk \
+            --out dist/VEXA-Control.apk \
             dist/VEXA-Control-aligned.apk
           rm -f dist/VEXA-Control-aligned.apk
-          cp dist/VEXA-Control-debug.apk "$RAW_APK"
-          "$BT_DIR/zipalign" -c -P 16 4 dist/VEXA-Control-debug.apk
-          "$BT_DIR/apksigner" verify --verbose --print-certs dist/VEXA-Control-debug.apk
-          "$BT_DIR/aapt2" dump badging dist/VEXA-Control-debug.apk | head -n 5
-          ls -lh dist/VEXA-Control-debug.apk
+          cp dist/VEXA-Control.apk "$RAW_APK"
+          "$BT_DIR/zipalign" -c -P 16 4 dist/VEXA-Control.apk
+          "$BT_DIR/apksigner" verify --verbose --print-certs dist/VEXA-Control.apk
+          "$BT_DIR/aapt2" dump badging dist/VEXA-Control.apk | head -n 5
+          ls -lh dist/VEXA-Control.apk
 
-      - name: Upload VEXA Control APK (Direct Download, No ZIP)
+      - name: Upload VEXA Control APK (Single Direct Download)
         uses: actions/upload-artifact@v7
         with:
-          path: dist/VEXA-Control-debug.apk
+          path: dist/VEXA-Control.apk
           archive: false
           retention-days: 30
           if-no-files-found: error
 
-      - name: Upload VEXA Control Debug APK (ZIP Archive)
-        uses: actions/upload-artifact@v7
-        with:
-          name: VEXA-Control-debug-apk
-          path: dist/VEXA-Control-debug.apk
-          retention-days: 30
-          if-no-files-found: error
+      - name: Publish Single APK to GitHub Releases (Mobile Direct Link)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view latest >/dev/null 2>&1; then
+            gh release upload latest dist/VEXA-Control.apk --clobber || echo "Release upload skipped (check workflow write permissions)."
+          else
+            gh release create latest dist/VEXA-Control.apk \
+              --title "VEXA Control Latest Build" \
+              --notes "Direct single-file APK (Package: com.tanjil.developer)." || echo "Release create skipped (check workflow write permissions)."
+          fi

@@ -66,9 +66,9 @@ import kotlin.math.roundToInt
 class FloatingVolumeService : Service() {
 
     companion object {
-        const val ACTION_START = "com.vexa.control.ACTION_START_FLOATING"
-        const val ACTION_STOP = "com.vexa.control.ACTION_STOP_FLOATING"
-        const val ACTION_TOGGLE_VISIBILITY = "com.vexa.control.ACTION_TOGGLE_VISIBILITY"
+        const val ACTION_START = "com.tanjil.developer.ACTION_START_FLOATING"
+        const val ACTION_STOP = "com.tanjil.developer.ACTION_STOP_FLOATING"
+        const val ACTION_TOGGLE_VISIBILITY = "com.tanjil.developer.ACTION_TOGGLE_VISIBILITY"
         private const val NOTIFICATION_ID = 4109
 
         fun start(context: Context) {
@@ -831,7 +831,7 @@ class FloatingVolumeService : Service() {
         runCatching {
             val wakeLock = powerManager.newWakeLock(
                 PowerManager.SCREEN_BRIGHT_WAKE_LOCK or PowerManager.ACQUIRE_CAUSES_WAKEUP,
-                "vexa:SensorWakeScreen"
+                "com.tanjil.developer:SensorWakeScreen"
             )
             wakeLock.acquire(3_500L)
         }
