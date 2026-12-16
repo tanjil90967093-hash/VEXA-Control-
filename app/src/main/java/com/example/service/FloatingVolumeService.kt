@@ -6,8 +6,10 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.app.Service
+import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.content.pm.ServiceInfo
 import android.content.res.ColorStateList
 import android.graphics.Color
@@ -16,8 +18,13 @@ import android.graphics.Typeface
 import android.graphics.drawable.ClipDrawable
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.LayerDrawable
+import android.hardware.Sensor
+import android.hardware.SensorEvent
+import android.hardware.SensorEventListener
+import android.hardware.SensorManager
 import android.os.Build
 import android.os.IBinder
+import android.os.PowerManager
 import android.provider.Settings
 import android.util.TypedValue
 import android.view.Gravity
@@ -39,9 +46,11 @@ import com.example.R
 import com.example.data.OverlayButtonShape
 import com.example.data.OverlayIconStyle
 import com.example.data.OverlayPositionPreset
+import com.example.data.PowerActionMode
 import com.example.data.SettingsRepository
 import com.example.data.VexaSettings
 import com.example.permissions.PermissionManager
+import com.example.ui.wake.VexaWakePadActivity
 import com.example.volume.VolumeController
 import com.example.volume.VolumeState
 import kotlinx.coroutines.CoroutineScope
@@ -82,6 +91,8 @@ class FloatingVolumeService : Service() {
     private lateinit var windowManager: WindowManager
     private lateinit var settingsRepository: SettingsRepository
     private lateinit var volumeController: VolumeController
+    private lateinit var powerManager: PowerManager
+    private var sensorManager: SensorManager? = null
 
     private var overlayRoot: LinearLayout? = null
     private var dragHandle: ImageView? = null
@@ -96,13 +107,71 @@ class FloatingVolumeService : Service() {
 
     private var currentSettings: VexaSettings = VexaSettings()
     private var isDragging = false
+    private var screenReceiverRegistered = false
+    private var sensorListenersRegistered = false
+
+    private var proximityNearTimestampMs = 0L
+    private var lastShakeSpikeTimestampMs = 0L
+    private var lastWakeTriggerTimestampMs = 0L
+
+    private val screenStateReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context?, intent: Intent?) {
+            when (intent?.action) {
+                Intent.ACTION_SCREEN_OFF -> updateDeepSleepSensors(screenIsOff = true)
+                Intent.ACTION_SCREEN_ON -> updateDeepSleepSensors(screenIsOff = false)
+            }
+        }
+    }
+
+    private val wakeSensorListener = object : SensorEventListener {
+        override fun onSensorChanged(event: SensorEvent?) {
+            event ?: return
+            if (powerManager.isInteractive) return
+            val now = System.currentTimeMillis()
+            if (now - lastWakeTriggerTimestampMs < 2_000L) return
+
+            when (event.sensor.type) {
+                Sensor.TYPE_PROXIMITY -> {
+                    val maxRange = event.sensor.maximumRange
+                    val isNear = event.values[0] < maxRange.coerceAtMost(4f)
+                    if (isNear) {
+                        proximityNearTimestampMs = now
+                    } else if (proximityNearTimestampMs > 0L && (now - proximityNearTimestampMs) in 60L..1_100L) {
+                        proximityNearTimestampMs = 0L
+                        triggerHardwareWakeScreen()
+                    } else {
+                        proximityNearTimestampMs = 0L
+                    }
+                }
+                Sensor.TYPE_ACCELEROMETER -> {
+                    val ax = event.values[0]
+                    val ay = event.values[1]
+                    val az = event.values[2]
+                    val magnitude = kotlin.math.sqrt(ax * ax + ay * ay + az * az)
+                    if (magnitude > 18.5f) {
+                        if (lastShakeSpikeTimestampMs > 0L && (now - lastShakeSpikeTimestampMs) in 120L..900L) {
+                            lastShakeSpikeTimestampMs = 0L
+                            triggerHardwareWakeScreen()
+                        } else {
+                            lastShakeSpikeTimestampMs = now
+                        }
+                    }
+                }
+            }
+        }
+
+        override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) = Unit
+    }
 
     override fun onCreate() {
         super.onCreate()
         windowManager = getSystemService(Context.WINDOW_SERVICE) as WindowManager
         settingsRepository = SettingsRepository(applicationContext)
         volumeController = VolumeController(applicationContext)
+        powerManager = getSystemService(Context.POWER_SERVICE) as PowerManager
+        sensorManager = getSystemService(Context.SENSOR_SERVICE) as? SensorManager
         createNotificationChannel()
+        registerScreenStateReceiver()
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -256,13 +325,20 @@ class FloatingVolumeService : Service() {
             scaleType = ImageView.ScaleType.CENTER_INSIDE
             setOnClickListener { view ->
                 animatePress(view)
-                if (!VexaAccessibilityService.lockScreen()) {
-                    Toast.makeText(
-                        this@FloatingVolumeService,
-                        "Enable 'VEXA Power & Lock Action' in Accessibility settings to lock or open Power Menu.",
-                        Toast.LENGTH_LONG
-                    ).show()
-                    PermissionManager.openAccessibilitySettings(this@FloatingVolumeService)
+                when (currentSettings.powerActionMode) {
+                    PowerActionMode.WAKE_ORB -> {
+                        VexaWakePadActivity.launch(this@FloatingVolumeService)
+                    }
+                    PowerActionMode.LOCK_SCREEN -> {
+                        if (!VexaAccessibilityService.lockScreen()) {
+                            Toast.makeText(
+                                this@FloatingVolumeService,
+                                "Enable 'VEXA Power & Lock Action' in Accessibility settings for Deep Sleep lock, or switch Power mode to AOD Wake Orb.",
+                                Toast.LENGTH_LONG
+                            ).show()
+                            PermissionManager.openAccessibilitySettings(this@FloatingVolumeService)
+                        }
+                    }
                 }
             }
             setOnLongClickListener { view ->
@@ -407,17 +483,25 @@ class FloatingVolumeService : Service() {
         serviceScope.launch {
             combine(
                 settingsRepository.settingsFlow,
-                volumeController.observeVolumeState()
-            ) { settings, volume ->
-                settings to volume
-            }.collectLatest { (settings, volume) ->
+                volumeController.observeVolumeState(),
+                FloatingServiceStateHolder.state
+            ) { settings, volume, runtimeState ->
+                Triple(settings, volume, runtimeState.isWakePadVisible)
+            }.collectLatest { (settings, volume, wakePadVisible) ->
                 currentSettings = settings
-                applySettingsToOverlay(settings, volume)
+                applySettingsToOverlay(settings, volume, wakePadVisible)
+                if (!powerManager.isInteractive) {
+                    updateDeepSleepSensors(screenIsOff = true)
+                }
             }
         }
     }
 
-    private fun applySettingsToOverlay(settings: VexaSettings, volume: VolumeState) {
+    private fun applySettingsToOverlay(
+        settings: VexaSettings,
+        volume: VolumeState,
+        wakePadVisible: Boolean
+    ) {
         val root = overlayRoot ?: return
         val params = layoutParams ?: return
         val upBtn = volumeUpButton ?: return
@@ -429,7 +513,7 @@ class FloatingVolumeService : Service() {
         val badge = volumeLevelBadge ?: return
         val disabledNotice = disabledNoticeText ?: return
 
-        root.visibility = if (settings.floatingVisible) View.VISIBLE else View.GONE
+        root.visibility = if (settings.floatingVisible && !wakePadVisible) View.VISIBLE else View.GONE
         root.alpha = settings.opacity
 
         val bgColor = settings.backgroundColorArgb.toInt()
@@ -694,10 +778,75 @@ class FloatingVolumeService : Service() {
         ).roundToInt()
     }
 
+    private fun registerScreenStateReceiver() {
+        if (screenReceiverRegistered) return
+        val filter = IntentFilter().apply {
+            addAction(Intent.ACTION_SCREEN_OFF)
+            addAction(Intent.ACTION_SCREEN_ON)
+        }
+        ContextCompat.registerReceiver(
+            this,
+            screenStateReceiver,
+            filter,
+            ContextCompat.RECEIVER_NOT_EXPORTED
+        )
+        screenReceiverRegistered = true
+    }
+
+    private fun unregisterScreenStateReceiver() {
+        if (!screenReceiverRegistered) return
+        runCatching { unregisterReceiver(screenStateReceiver) }
+        screenReceiverRegistered = false
+    }
+
+    private fun updateDeepSleepSensors(screenIsOff: Boolean) {
+        val sm = sensorManager ?: return
+        if (sensorListenersRegistered) {
+            sm.unregisterListener(wakeSensorListener)
+            sensorListenersRegistered = false
+        }
+        if (!screenIsOff) return
+
+        val wantWave = currentSettings.waveToWakeEnabled
+        val wantShake = currentSettings.liftShakeToWakeEnabled
+        if (!wantWave && !wantShake) return
+
+        if (wantWave) {
+            sm.getDefaultSensor(Sensor.TYPE_PROXIMITY)?.let { sensor ->
+                sm.registerListener(wakeSensorListener, sensor, SensorManager.SENSOR_DELAY_NORMAL)
+                sensorListenersRegistered = true
+            }
+        }
+        if (wantShake) {
+            sm.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)?.let { sensor ->
+                sm.registerListener(wakeSensorListener, sensor, SensorManager.SENSOR_DELAY_UI)
+                sensorListenersRegistered = true
+            }
+        }
+    }
+
+    @Suppress("DEPRECATION")
+    private fun triggerHardwareWakeScreen() {
+        lastWakeTriggerTimestampMs = System.currentTimeMillis()
+        runCatching {
+            val wakeLock = powerManager.newWakeLock(
+                PowerManager.SCREEN_BRIGHT_WAKE_LOCK or PowerManager.ACQUIRE_CAUSES_WAKEUP,
+                "vexa:SensorWakeScreen"
+            )
+            wakeLock.acquire(3_500L)
+        }
+    }
+
     override fun onDestroy() {
+        updateDeepSleepSensors(screenIsOff = false)
+        unregisterScreenStateReceiver()
         removeOverlayView()
         serviceScope.cancel()
-        FloatingServiceStateHolder.update(isServiceRunning = false, isOverlayAttached = false)
+        FloatingServiceStateHolder.update(
+            isServiceRunning = false,
+            isOverlayAttached = false,
+            isWakePadVisible = false
+        )
         super.onDestroy()
     }
 

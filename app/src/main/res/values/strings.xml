@@ -37,4 +37,10 @@
     <string name="biometric_prompt_subtitle">Verify your identity using Android BiometricPrompt</string>
     <string name="biometric_prompt_description">Confirm your enrolled fingerprint or device credential. VEXA never accesses or stores raw biometric data.</string>
     <string name="biometric_prompt_negative">Cancel</string>
+
+    <!-- Wake Pad -->
+    <string name="wake_pad_orb_label">Tap Power Orb to light screen</string>
+    <string name="wake_pad_orb_biometric_label">Tap Power Orb to verify &amp; wake</string>
+    <string name="wake_pad_deep_sleep">Deep Sleep</string>
+    <string name="cd_wake_orb">Floating lockscreen power wake orb</string>
 </resources>

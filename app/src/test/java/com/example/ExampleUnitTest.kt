@@ -4,6 +4,7 @@ import com.example.compatibility.DeviceCompatibilityAnalyzer
 import com.example.data.OverlayButtonShape
 import com.example.data.OverlayIconStyle
 import com.example.data.OverlayPositionPreset
+import com.example.data.PowerActionMode
 import com.example.data.ThemeMode
 import com.example.data.VexaSettings
 import com.example.volume.VolumeState
@@ -47,6 +48,9 @@ class ExampleUnitTest {
         assertTrue(defaults.buttonSizeDp >= 48)
         assertTrue(defaults.muteButtonEnabled)
         assertTrue(defaults.powerButtonEnabled)
+        assertEquals(PowerActionMode.WAKE_ORB, defaults.powerActionMode)
+        assertTrue(defaults.wakeOrbSizeDp >= 56)
+        assertTrue(defaults.wakeOrbPositionPercent in 65..90)
         assertFalse(defaults.snapToEdge)
         assertEquals(ThemeMode.DARK, defaults.themeMode)
         assertEquals(OverlayButtonShape.ROUNDED_SQUARE, defaults.buttonShape)

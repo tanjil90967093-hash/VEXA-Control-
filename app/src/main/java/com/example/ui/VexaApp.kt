@@ -295,6 +295,7 @@ fun VexaApp(
                                         },
                                         onStopFloating = viewModel::stopFloatingService,
                                         onToggleVisibility = viewModel::toggleFloatingVisibility,
+                                        onLaunchWakePad = viewModel::launchWakePad,
                                         onVolumeUp = viewModel::volumeUp,
                                         onVolumeDown = viewModel::volumeDown,
                                         onSetVolume = viewModel::setVolumeLevel,
@@ -321,11 +322,17 @@ fun VexaApp(
                                         onTestVolumeUp = viewModel::volumeUp,
                                         onTestVolumeDown = viewModel::volumeDown,
                                         onTestMute = viewModel::toggleMute,
+                                        onTestPowerAction = {
+                                            viewModel.triggerConfiguredPowerAction {
+                                                PermissionManager.openAccessibilitySettings(context)
+                                            }
+                                        },
                                         onTestPowerLock = {
                                             viewModel.triggerLockScreen {
                                                 PermissionManager.openAccessibilitySettings(context)
                                             }
                                         },
+                                        onLaunchWakePad = viewModel::launchWakePad,
                                         onOpenPowerMenu = {
                                             viewModel.triggerPowerMenu {
                                                 PermissionManager.openAccessibilitySettings(context)
@@ -342,6 +349,12 @@ fun VexaApp(
                                         onVolumeDownEnabledChange = viewModel::updateVolumeDownEnabled,
                                         onMuteButtonEnabledChange = viewModel::updateMuteButtonEnabled,
                                         onPowerButtonEnabledChange = viewModel::updatePowerButtonEnabled,
+                                        onPowerActionModeChange = viewModel::updatePowerActionMode,
+                                        onWakeOrbPositionChange = viewModel::updateWakeOrbPositionPercent,
+                                        onWakeOrbSizeChange = viewModel::updateWakeOrbSizeDp,
+                                        onRequireBiometricOnWakeOrbChange = viewModel::updateRequireBiometricOnWakeOrb,
+                                        onWaveToWakeChange = viewModel::updateWaveToWakeEnabled,
+                                        onLiftShakeToWakeChange = viewModel::updateLiftShakeToWakeEnabled,
                                         onSnapToEdgeChange = viewModel::updateSnapToEdge,
                                         onShowSystemUiChange = viewModel::updateShowSystemVolumeUi,
                                         onHapticChange = viewModel::updateHapticFeedbackEnabled,
@@ -402,7 +415,7 @@ fun VexaApp(
                                         onTestVolumeDown = viewModel::volumeDown,
                                         onTestMute = viewModel::toggleMute,
                                         onTestPower = {
-                                            viewModel.triggerLockScreen {
+                                            viewModel.triggerConfiguredPowerAction {
                                                 PermissionManager.openAccessibilitySettings(context)
                                             }
                                         },

@@ -14,6 +14,7 @@ import com.example.compatibility.DeviceCompatibilityReport
 import com.example.data.OverlayButtonShape
 import com.example.data.OverlayIconStyle
 import com.example.data.OverlayPositionPreset
+import com.example.data.PowerActionMode
 import com.example.data.SettingsRepository
 import com.example.data.ThemeMode
 import com.example.data.VexaSettings
@@ -23,6 +24,7 @@ import com.example.service.FloatingServiceRuntimeState
 import com.example.service.FloatingServiceStateHolder
 import com.example.service.FloatingVolumeService
 import com.example.service.VexaAccessibilityService
+import com.example.ui.wake.VexaWakePadActivity
 import com.example.volume.VolumeController
 import com.example.volume.VolumeState
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -106,16 +108,20 @@ class VexaViewModel(application: Application) : AndroidViewModel(application) {
     private val _lastHapticSetting = MutableStateFlow(true)
     val lastHapticSetting: StateFlow<Boolean> = _lastHapticSetting.asStateFlow()
     private val _lastPowerButtonSetting = MutableStateFlow(true)
+    private val _lastSensorWakeSetting = MutableStateFlow(false)
 
     init {
         viewModelScope.launch {
             settingsRepository.settingsFlow.collect { settings ->
                 _lastHapticSetting.value = settings.hapticFeedbackEnabled
                 _lastPowerButtonSetting.value = settings.powerButtonEnabled
+                _lastSensorWakeSetting.value =
+                    settings.waveToWakeEnabled || settings.liftShakeToWakeEnabled
                 _permissionsSnapshot.value = PermissionManager.inspect(
                     context = appContext,
                     hapticEnabled = settings.hapticFeedbackEnabled,
-                    powerButtonEnabled = settings.powerButtonEnabled
+                    powerButtonEnabled = settings.powerButtonEnabled,
+                    sensorWakeEnabled = _lastSensorWakeSetting.value
                 )
             }
         }
@@ -125,7 +131,8 @@ class VexaViewModel(application: Application) : AndroidViewModel(application) {
         _permissionsSnapshot.value = PermissionManager.inspect(
             context = appContext,
             hapticEnabled = _lastHapticSetting.value,
-            powerButtonEnabled = _lastPowerButtonSetting.value
+            powerButtonEnabled = _lastPowerButtonSetting.value,
+            sensorWakeEnabled = _lastSensorWakeSetting.value
         )
         _biometricCapabilities.value = BiometricAuthManager.inspectCapabilities(appContext)
         _compatibilityReport.value = DeviceCompatibilityAnalyzer.analyze(appContext)
@@ -239,6 +246,42 @@ class VexaViewModel(application: Application) : AndroidViewModel(application) {
 
     fun updatePowerButtonEnabled(enabled: Boolean) {
         viewModelScope.launch { settingsRepository.updatePowerButtonEnabled(enabled) }
+    }
+
+    fun updatePowerActionMode(mode: PowerActionMode) {
+        viewModelScope.launch { settingsRepository.updatePowerActionMode(mode) }
+    }
+
+    fun updateWakeOrbPositionPercent(percent: Int) {
+        viewModelScope.launch { settingsRepository.updateWakeOrbPositionPercent(percent) }
+    }
+
+    fun updateWakeOrbSizeDp(sizeDp: Int) {
+        viewModelScope.launch { settingsRepository.updateWakeOrbSizeDp(sizeDp) }
+    }
+
+    fun updateRequireBiometricOnWakeOrb(required: Boolean) {
+        viewModelScope.launch { settingsRepository.updateRequireBiometricOnWakeOrb(required) }
+    }
+
+    fun updateWaveToWakeEnabled(enabled: Boolean) {
+        viewModelScope.launch { settingsRepository.updateWaveToWakeEnabled(enabled) }
+    }
+
+    fun updateLiftShakeToWakeEnabled(enabled: Boolean) {
+        viewModelScope.launch { settingsRepository.updateLiftShakeToWakeEnabled(enabled) }
+    }
+
+    fun launchWakePad() {
+        VexaWakePadActivity.launch(appContext)
+    }
+
+    fun triggerConfiguredPowerAction(onNeedsAccessibility: () -> Unit) {
+        if (uiState.value.settings.powerActionMode == PowerActionMode.WAKE_ORB) {
+            VexaWakePadActivity.launch(appContext)
+        } else {
+            triggerLockScreen(onNeedsAccessibility)
+        }
     }
 
     fun triggerLockScreen(onNeedsAccessibility: () -> Unit) {

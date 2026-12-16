@@ -30,6 +30,11 @@ enum class OverlayPositionPreset(val label: String) {
     CUSTOM("Custom Drag")
 }
 
+enum class PowerActionMode(val label: String) {
+    WAKE_ORB("AOD Wake Orb"),
+    LOCK_SCREEN("Deep Sleep Lock")
+}
+
 data class VexaSettings(
     val overlayX: Int = 24,
     val overlayY: Int = 340,
@@ -48,6 +53,12 @@ data class VexaSettings(
     val volumeDownEnabled: Boolean = true,
     val muteButtonEnabled: Boolean = true,
     val powerButtonEnabled: Boolean = true,
+    val powerActionMode: PowerActionMode = PowerActionMode.WAKE_ORB,
+    val wakeOrbPositionPercent: Int = 82,
+    val wakeOrbSizeDp: Int = 72,
+    val requireBiometricOnWakeOrb: Boolean = false,
+    val waveToWakeEnabled: Boolean = false,
+    val liftShakeToWakeEnabled: Boolean = false,
     val snapToEdge: Boolean = false,
     val showSystemVolumeUi: Boolean = true,
     val hapticFeedbackEnabled: Boolean = true

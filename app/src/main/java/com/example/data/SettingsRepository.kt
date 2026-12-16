@@ -57,6 +57,12 @@ class SettingsRepository(private val context: Context) {
         val VOLUME_DOWN_ENABLED = booleanPreferencesKey("volume_down_enabled")
         val MUTE_BUTTON_ENABLED = booleanPreferencesKey("mute_button_enabled")
         val POWER_BUTTON_ENABLED = booleanPreferencesKey("power_button_enabled")
+        val POWER_ACTION_MODE = stringPreferencesKey("power_action_mode")
+        val WAKE_ORB_POSITION_PERCENT = intPreferencesKey("wake_orb_position_percent")
+        val WAKE_ORB_SIZE_DP = intPreferencesKey("wake_orb_size_dp")
+        val REQUIRE_BIOMETRIC_ON_WAKE_ORB = booleanPreferencesKey("require_biometric_on_wake_orb")
+        val WAVE_TO_WAKE_ENABLED = booleanPreferencesKey("wave_to_wake_enabled")
+        val LIFT_SHAKE_TO_WAKE_ENABLED = booleanPreferencesKey("lift_shake_to_wake_enabled")
         val SNAP_TO_EDGE = booleanPreferencesKey("snap_to_edge")
         val SHOW_SYSTEM_VOLUME_UI = booleanPreferencesKey("show_system_volume_ui")
         val HAPTIC_FEEDBACK_ENABLED = booleanPreferencesKey("haptic_feedback_enabled")
@@ -97,6 +103,14 @@ class SettingsRepository(private val context: Context) {
                 volumeDownEnabled = prefs[Keys.VOLUME_DOWN_ENABLED] ?: true,
                 muteButtonEnabled = prefs[Keys.MUTE_BUTTON_ENABLED] ?: true,
                 powerButtonEnabled = prefs[Keys.POWER_BUTTON_ENABLED] ?: true,
+                powerActionMode = prefs[Keys.POWER_ACTION_MODE]?.let {
+                    runCatching { PowerActionMode.valueOf(it) }.getOrNull()
+                } ?: PowerActionMode.WAKE_ORB,
+                wakeOrbPositionPercent = (prefs[Keys.WAKE_ORB_POSITION_PERCENT] ?: 82).coerceIn(65, 90),
+                wakeOrbSizeDp = (prefs[Keys.WAKE_ORB_SIZE_DP] ?: 72).coerceIn(56, 96),
+                requireBiometricOnWakeOrb = prefs[Keys.REQUIRE_BIOMETRIC_ON_WAKE_ORB] ?: false,
+                waveToWakeEnabled = prefs[Keys.WAVE_TO_WAKE_ENABLED] ?: false,
+                liftShakeToWakeEnabled = prefs[Keys.LIFT_SHAKE_TO_WAKE_ENABLED] ?: false,
                 snapToEdge = prefs[Keys.SNAP_TO_EDGE] ?: false,
                 showSystemVolumeUi = prefs[Keys.SHOW_SYSTEM_VOLUME_UI] ?: true,
                 hapticFeedbackEnabled = prefs[Keys.HAPTIC_FEEDBACK_ENABLED] ?: true
@@ -198,6 +212,42 @@ class SettingsRepository(private val context: Context) {
     suspend fun updatePowerButtonEnabled(enabled: Boolean) {
         dataStore.edit { prefs ->
             prefs[Keys.POWER_BUTTON_ENABLED] = enabled
+        }
+    }
+
+    suspend fun updatePowerActionMode(mode: PowerActionMode) {
+        dataStore.edit { prefs ->
+            prefs[Keys.POWER_ACTION_MODE] = mode.name
+        }
+    }
+
+    suspend fun updateWakeOrbPositionPercent(percent: Int) {
+        dataStore.edit { prefs ->
+            prefs[Keys.WAKE_ORB_POSITION_PERCENT] = percent.coerceIn(65, 90)
+        }
+    }
+
+    suspend fun updateWakeOrbSizeDp(sizeDp: Int) {
+        dataStore.edit { prefs ->
+            prefs[Keys.WAKE_ORB_SIZE_DP] = sizeDp.coerceIn(56, 96)
+        }
+    }
+
+    suspend fun updateRequireBiometricOnWakeOrb(required: Boolean) {
+        dataStore.edit { prefs ->
+            prefs[Keys.REQUIRE_BIOMETRIC_ON_WAKE_ORB] = required
+        }
+    }
+
+    suspend fun updateWaveToWakeEnabled(enabled: Boolean) {
+        dataStore.edit { prefs ->
+            prefs[Keys.WAVE_TO_WAKE_ENABLED] = enabled
+        }
+    }
+
+    suspend fun updateLiftShakeToWakeEnabled(enabled: Boolean) {
+        dataStore.edit { prefs ->
+            prefs[Keys.LIFT_SHAKE_TO_WAKE_ENABLED] = enabled
         }
     }
 

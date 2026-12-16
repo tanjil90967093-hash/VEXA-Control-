@@ -55,7 +55,8 @@ object PermissionManager {
     fun inspect(
         context: Context,
         hapticEnabled: Boolean,
-        powerButtonEnabled: Boolean = true
+        powerButtonEnabled: Boolean = true,
+        sensorWakeEnabled: Boolean = false
     ): PermissionDashboardSnapshot {
         val overlayGranted = Settings.canDrawOverlays(context)
         val accessibilityGranted = VexaAccessibilityService.isEnabled(context)
@@ -183,6 +184,20 @@ object PermissionManager {
                     "Install-time permission actively used for button haptics."
                 } else {
                     "Currently disabled in Volume Settings; marked Not Required while off."
+                },
+                actionLabel = null,
+                actionType = PermissionActionType.NONE
+            ),
+            ManagedPermissionItem(
+                id = "wake_lock",
+                title = "Screen Wake Lock",
+                manifestName = "WAKE_LOCK",
+                state = if (sensorWakeEnabled) PermissionState.GRANTED else PermissionState.NOT_REQUIRED,
+                purpose = "Used exclusively when Wave-to-Wake or Shake-to-Wake is enabled to turn the screen on from Deep Sleep.",
+                systemNote = if (sensorWakeEnabled) {
+                    "Install-time permission actively used by Deep Sleep wake gestures."
+                } else {
+                    "Disabled while Wave/Shake-to-Wake toggles are off."
                 },
                 actionLabel = null,
                 actionType = PermissionActionType.NONE

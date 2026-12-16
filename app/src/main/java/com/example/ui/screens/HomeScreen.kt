@@ -28,6 +28,7 @@ import androidx.compose.material.icons.rounded.Fingerprint
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.PowerSettingsNew
 import androidx.compose.material.icons.rounded.Security
 import androidx.compose.material.icons.rounded.Stop
 import androidx.compose.material.icons.rounded.Tune
@@ -72,6 +73,7 @@ fun HomeScreen(
     onStartFloating: () -> Unit,
     onStopFloating: () -> Unit,
     onToggleVisibility: () -> Unit,
+    onLaunchWakePad: () -> Unit,
     onVolumeUp: () -> Unit,
     onVolumeDown: () -> Unit,
     onSetVolume: (Int) -> Unit,
@@ -209,6 +211,22 @@ fun HomeScreen(
                         Spacer(modifier = Modifier.width(6.dp))
                         Text(if (uiState.settings.floatingVisible) "Hide" else "Show")
                     }
+                }
+
+                OutlinedButton(
+                    onClick = onLaunchWakePad,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(48.dp)
+                        .testTag("home_launch_wake_pad_button")
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.PowerSettingsNew,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text("Launch AOD Fingerprint Wake Orb")
                 }
             }
         }

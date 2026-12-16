@@ -11,6 +11,7 @@ import androidx.test.core.app.ApplicationProvider
 import com.example.biometric.BiometricAuthManager
 import com.example.compatibility.DeviceCompatibilityAnalyzer
 import com.example.data.OverlayButtonShape
+import com.example.data.PowerActionMode
 import com.example.data.SettingsRepository
 import com.example.data.ThemeMode
 import com.example.permissions.PermissionManager
@@ -45,6 +46,10 @@ class VexaControlRobolectricTest {
         repo.updateButtonShape(OverlayButtonShape.PILL)
         repo.updateMuteButtonEnabled(false)
         repo.updatePowerButtonEnabled(false)
+        repo.updatePowerActionMode(PowerActionMode.LOCK_SCREEN)
+        repo.updateWakeOrbPositionPercent(76)
+        repo.updateWakeOrbSizeDp(84)
+        repo.updateWaveToWakeEnabled(true)
         repo.updateSnapToEdge(true)
         repo.updateOverlayPosition(120, 480)
 
@@ -55,6 +60,10 @@ class VexaControlRobolectricTest {
         assertEquals(OverlayButtonShape.PILL, updated.buttonShape)
         assertFalse(updated.muteButtonEnabled)
         assertFalse(updated.powerButtonEnabled)
+        assertEquals(PowerActionMode.LOCK_SCREEN, updated.powerActionMode)
+        assertEquals(76, updated.wakeOrbPositionPercent)
+        assertEquals(84, updated.wakeOrbSizeDp)
+        assertTrue(updated.waveToWakeEnabled)
         assertTrue(updated.snapToEdge)
         assertEquals(120, updated.overlayX)
         assertEquals(480, updated.overlayY)
