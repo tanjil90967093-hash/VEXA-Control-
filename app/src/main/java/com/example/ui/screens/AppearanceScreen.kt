@@ -42,6 +42,7 @@ fun AppearanceScreen(
     uiState: VexaMainUiState,
     onTestVolumeUp: () -> Unit,
     onTestVolumeDown: () -> Unit,
+    onTestMute: () -> Unit,
     onThemeModeChange: (ThemeMode) -> Unit,
     onButtonColorChange: (Long) -> Unit,
     onBackgroundColorChange: (Long) -> Unit,
@@ -67,8 +68,10 @@ fun AppearanceScreen(
             LiveOverlayPreview(
                 settings = settings,
                 volumePercent = uiState.volumeState.percentage,
+                isMuted = uiState.volumeState.isMuted,
                 onTestVolumeUp = onTestVolumeUp,
-                onTestVolumeDown = onTestVolumeDown
+                onTestVolumeDown = onTestVolumeDown,
+                onTestMute = onTestMute
             )
         }
 

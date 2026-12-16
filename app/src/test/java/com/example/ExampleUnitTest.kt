@@ -8,6 +8,7 @@ import com.example.data.ThemeMode
 import com.example.data.VexaSettings
 import com.example.volume.VolumeState
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -18,6 +19,7 @@ class ExampleUnitTest {
         assertEquals(0, VolumeState(current = 0, max = 15, min = 0).percentage)
         assertEquals(100, VolumeState(current = 15, max = 15, min = 0).percentage)
         assertEquals(53, VolumeState(current = 8, max = 15, min = 0).percentage)
+        assertTrue(VolumeState(current = 0, max = 15, min = 0, isMuted = true).isMuted)
     }
 
     @Test
@@ -43,6 +45,8 @@ class ExampleUnitTest {
     fun `default VexaSettings maintain safe touch targets and valid defaults`() {
         val defaults = VexaSettings()
         assertTrue(defaults.buttonSizeDp >= 48)
+        assertTrue(defaults.muteButtonEnabled)
+        assertFalse(defaults.snapToEdge)
         assertEquals(ThemeMode.DARK, defaults.themeMode)
         assertEquals(OverlayButtonShape.ROUNDED_SQUARE, defaults.buttonShape)
         assertEquals(OverlayIconStyle.ROUNDED, defaults.iconStyle)

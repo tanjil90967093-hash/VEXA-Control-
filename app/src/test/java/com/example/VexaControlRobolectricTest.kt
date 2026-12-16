@@ -3,8 +3,9 @@ package com.example
 import android.content.Context
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithTag
-import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ApplicationProvider
 import com.example.biometric.BiometricAuthManager
@@ -42,6 +43,8 @@ class VexaControlRobolectricTest {
         repo.updateButtonSize(64)
         repo.updateOpacity(0.75f)
         repo.updateButtonShape(OverlayButtonShape.PILL)
+        repo.updateMuteButtonEnabled(false)
+        repo.updateSnapToEdge(true)
         repo.updateOverlayPosition(120, 480)
 
         val updated = repo.settingsFlow.first()
@@ -49,6 +52,8 @@ class VexaControlRobolectricTest {
         assertEquals(64, updated.buttonSizeDp)
         assertEquals(0.75f, updated.opacity, 0.01f)
         assertEquals(OverlayButtonShape.PILL, updated.buttonShape)
+        assertFalse(updated.muteButtonEnabled)
+        assertTrue(updated.snapToEdge)
         assertEquals(120, updated.overlayX)
         assertEquals(480, updated.overlayY)
 
@@ -56,6 +61,7 @@ class VexaControlRobolectricTest {
         val reset = repo.settingsFlow.first()
         assertEquals(ThemeMode.DARK, reset.themeMode)
         assertEquals(52, reset.buttonSizeDp)
+        assertTrue(reset.muteButtonEnabled)
     }
 
     @Test
@@ -91,15 +97,15 @@ class VexaControlRobolectricTest {
         }
         composeTestRule.waitForIdle()
 
-        composeTestRule.onNodeWithText("VEXA Control").assertIsDisplayed()
+        composeTestRule.onNodeWithTag("home_screen_list").assertIsDisplayed()
+        composeTestRule.onAllNodesWithText("VEXA Control").onFirst().assertIsDisplayed()
+
         composeTestRule.onNodeWithTag("nav_permissions").performClick()
         composeTestRule.waitForIdle()
-
         composeTestRule.onNodeWithTag("permissions_screen").assertIsDisplayed()
 
         composeTestRule.onNodeWithTag("nav_appearance").performClick()
         composeTestRule.waitForIdle()
-
         composeTestRule.onNodeWithTag("appearance_screen").assertIsDisplayed()
     }
 }

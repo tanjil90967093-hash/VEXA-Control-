@@ -19,7 +19,8 @@ data class VolumeState(
     val current: Int = 0,
     val max: Int = 15,
     val min: Int = 0,
-    val isVolumeFixed: Boolean = false
+    val isVolumeFixed: Boolean = false,
+    val isMuted: Boolean = false
 ) {
     val percentage: Int
         get() = if (max > min) (((current - min).toFloat() / (max - min)) * 100f).toInt().coerceIn(0, 100) else 0
@@ -39,11 +40,13 @@ class VolumeController(private val context: Context) {
         }
         val current = audioManager.getStreamVolume(AudioManager.STREAM_MUSIC)
         val isFixed = audioManager.isVolumeFixed
+        val isMuted = audioManager.isStreamMute(AudioManager.STREAM_MUSIC) || current == min
         return VolumeState(
             current = current,
             max = max,
             min = min,
-            isVolumeFixed = isFixed
+            isVolumeFixed = isFixed,
+            isMuted = isMuted
         )
     }
 
@@ -57,6 +60,13 @@ class VolumeController(private val context: Context) {
     fun volumeDown(showSystemUi: Boolean, vibrate: Boolean): VolumeState {
         val flags = if (showSystemUi) AudioManager.FLAG_SHOW_UI else 0
         audioManager.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_LOWER, flags)
+        if (vibrate) triggerTactileClick()
+        return getVolumeState()
+    }
+
+    fun toggleMute(showSystemUi: Boolean, vibrate: Boolean): VolumeState {
+        val flags = if (showSystemUi) AudioManager.FLAG_SHOW_UI else 0
+        audioManager.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_TOGGLE_MUTE, flags)
         if (vibrate) triggerTactileClick()
         return getVolumeState()
     }

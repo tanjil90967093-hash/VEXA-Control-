@@ -13,7 +13,9 @@ import android.content.res.ColorStateList
 import android.graphics.Color
 import android.graphics.PixelFormat
 import android.graphics.Typeface
+import android.graphics.drawable.ClipDrawable
 import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.LayerDrawable
 import android.os.Build
 import android.os.IBinder
 import android.provider.Settings
@@ -25,6 +27,7 @@ import android.view.WindowManager
 import android.widget.ImageButton
 import android.widget.ImageView
 import android.widget.LinearLayout
+import android.widget.ProgressBar
 import android.widget.TextView
 import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
@@ -82,6 +85,8 @@ class FloatingVolumeService : Service() {
     private var dragHandle: ImageView? = null
     private var volumeUpButton: ImageButton? = null
     private var volumeDownButton: ImageButton? = null
+    private var muteButton: ImageButton? = null
+    private var volumeProgressBar: ProgressBar? = null
     private var volumeLevelBadge: TextView? = null
     private var disabledNoticeText: TextView? = null
     private var layoutParams: WindowManager.LayoutParams? = null
@@ -159,7 +164,6 @@ class FloatingVolumeService : Service() {
     }
 
     private fun ensureOverlayCreated() {
-        // Prevent duplicate overlay instances
         if (overlayRoot != null) return
 
         val params = WindowManager.LayoutParams(
@@ -182,9 +186,9 @@ class FloatingVolumeService : Service() {
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER_HORIZONTAL
-            val pad = dpToPx(8)
+            val pad = dpToPx(9)
             setPadding(pad, pad, pad, pad)
-            elevation = dpToPx(10).toFloat()
+            elevation = dpToPx(12).toFloat()
         }
 
         val handle = ImageView(this).apply {
@@ -207,11 +211,16 @@ class FloatingVolumeService : Service() {
             }
         }
 
+        val progress = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
+            max = 100
+            isIndeterminate = false
+        }
+
         val badge = TextView(this).apply {
             gravity = Gravity.CENTER
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f)
             typeface = Typeface.MONOSPACE
-            setPadding(0, dpToPx(3), 0, dpToPx(3))
+            setPadding(0, dpToPx(2), 0, dpToPx(3))
         }
 
         val downBtn = ImageButton(this).apply {
@@ -220,6 +229,18 @@ class FloatingVolumeService : Service() {
             setOnClickListener { view ->
                 animatePress(view)
                 volumeController.volumeDown(
+                    showSystemUi = currentSettings.showSystemVolumeUi,
+                    vibrate = currentSettings.hapticFeedbackEnabled
+                )
+            }
+        }
+
+        val muteBtn = ImageButton(this).apply {
+            contentDescription = "Mute or unmute media volume"
+            scaleType = ImageView.ScaleType.CENTER_INSIDE
+            setOnClickListener { view ->
+                animatePress(view)
+                volumeController.toggleMute(
                     showSystemUi = currentSettings.showSystemVolumeUi,
                     vibrate = currentSettings.hapticFeedbackEnabled
                 )
@@ -236,8 +257,10 @@ class FloatingVolumeService : Service() {
 
         root.addView(handle)
         root.addView(upBtn)
+        root.addView(progress)
         root.addView(badge)
         root.addView(downBtn)
+        root.addView(muteBtn)
         root.addView(disabledText)
 
         attachDragListener(root, params)
@@ -249,6 +272,8 @@ class FloatingVolumeService : Service() {
             dragHandle = handle
             volumeUpButton = upBtn
             volumeDownButton = downBtn
+            muteButton = muteBtn
+            volumeProgressBar = progress
             volumeLevelBadge = badge
             disabledNoticeText = disabledText
             layoutParams = params
@@ -289,7 +314,7 @@ class FloatingVolumeService : Service() {
                     if (isDragging) {
                         val (maxW, maxH) = getScreenBounds()
                         val viewW = overlayRoot?.width?.takeIf { it > 0 } ?: dpToPx(72)
-                        val viewH = overlayRoot?.height?.takeIf { it > 0 } ?: dpToPx(160)
+                        val viewH = overlayRoot?.height?.takeIf { it > 0 } ?: dpToPx(180)
                         params.x = (initialX + dx).coerceIn(0, (maxW - viewW).coerceAtLeast(0))
                         params.y = (initialY + dy).coerceIn(0, (maxH - viewH).coerceAtLeast(0))
                         overlayRoot?.let { root ->
@@ -305,6 +330,21 @@ class FloatingVolumeService : Service() {
                 MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
                     if (isDragging) {
                         isDragging = false
+                        if (currentSettings.snapToEdge) {
+                            val (maxW, _) = getScreenBounds()
+                            val viewW = overlayRoot?.width?.takeIf { it > 0 } ?: dpToPx(72)
+                            val margin = dpToPx(12)
+                            params.x = if (params.x + viewW / 2 < maxW / 2) {
+                                margin
+                            } else {
+                                (maxW - viewW - margin).coerceAtLeast(0)
+                            }
+                            overlayRoot?.let { root ->
+                                if (root.isAttachedToWindow) {
+                                    windowManager.updateViewLayout(root, params)
+                                }
+                            }
+                        }
                         val finalX = params.x
                         val finalY = params.y
                         serviceScope.launch {
@@ -348,6 +388,8 @@ class FloatingVolumeService : Service() {
         val params = layoutParams ?: return
         val upBtn = volumeUpButton ?: return
         val downBtn = volumeDownButton ?: return
+        val muteBtn = muteButton ?: return
+        val progressBar = volumeProgressBar ?: return
         val handle = dragHandle ?: return
         val badge = volumeLevelBadge ?: return
         val disabledNotice = disabledNoticeText ?: return
@@ -371,7 +413,7 @@ class FloatingVolumeService : Service() {
             shape = GradientDrawable.RECTANGLE
             setColor(bgColor)
             cornerRadius = containerRadiusPx
-            setStroke(dpToPx(1), ColorUtils.setAlphaComponent(accentColor, 110))
+            setStroke(dpToPx(1) + 1, ColorUtils.setAlphaComponent(accentColor, 130))
         }
         root.background = containerDrawable
 
@@ -383,10 +425,10 @@ class FloatingVolumeService : Service() {
             OverlayButtonShape.ROUNDED_SQUARE -> dpToPx(settings.borderRadiusDp.coerceAtMost(24)).toFloat()
         }
 
-        val buttonBg = {
+        val buttonBg = { alphaVal: Int ->
             GradientDrawable().apply {
                 shape = GradientDrawable.RECTANGLE
-                setColor(accentColor)
+                setColor(ColorUtils.setAlphaComponent(accentColor, alphaVal))
                 cornerRadius = btnRadiusPx
             }
         }
@@ -400,26 +442,64 @@ class FloatingVolumeService : Service() {
 
         upBtn.setImageResource(upIconRes)
         upBtn.imageTintList = ColorStateList.valueOf(onAccentColor)
-        upBtn.background = buttonBg()
+        upBtn.background = buttonBg(255)
         upBtn.layoutParams = LinearLayout.LayoutParams(btnSizePx, btnSizePx).apply {
             topMargin = dpToPx(2)
             bottomMargin = dpToPx(4)
         }
         upBtn.visibility = if (settings.volumeUpEnabled) View.VISIBLE else View.GONE
 
+        progressBar.layoutParams = LinearLayout.LayoutParams(btnSizePx, dpToPx(4)).apply {
+            topMargin = dpToPx(2)
+            bottomMargin = dpToPx(2)
+        }
+        val trackBg = GradientDrawable().apply {
+            shape = GradientDrawable.RECTANGLE
+            cornerRadius = dpToPx(2).toFloat()
+            setColor(ColorUtils.setAlphaComponent(onBgColor, 38))
+        }
+        val fillDrawable = ClipDrawable(
+            GradientDrawable().apply {
+                shape = GradientDrawable.RECTANGLE
+                cornerRadius = dpToPx(2).toFloat()
+                setColor(accentColor)
+            },
+            Gravity.START,
+            ClipDrawable.HORIZONTAL
+        )
+        progressBar.progressDrawable = LayerDrawable(arrayOf(trackBg, fillDrawable)).apply {
+            setId(0, android.R.id.background)
+            setId(1, android.R.id.progress)
+        }
+        progressBar.progress = volume.percentage
+
         downBtn.setImageResource(downIconRes)
         downBtn.imageTintList = ColorStateList.valueOf(onAccentColor)
-        downBtn.background = buttonBg()
+        downBtn.background = buttonBg(255)
         downBtn.layoutParams = LinearLayout.LayoutParams(btnSizePx, btnSizePx).apply {
-            topMargin = dpToPx(4)
+            topMargin = dpToPx(2)
+            bottomMargin = dpToPx(4)
         }
         downBtn.visibility = if (settings.volumeDownEnabled) View.VISIBLE else View.GONE
 
+        muteBtn.setImageResource(if (volume.isMuted) R.drawable.ic_overlay_mute else R.drawable.ic_overlay_volume_down)
+        muteBtn.imageTintList = ColorStateList.valueOf(if (volume.isMuted) onAccentColor else onBgColor)
+        muteBtn.background = if (volume.isMuted) buttonBg(255) else GradientDrawable().apply {
+            shape = GradientDrawable.RECTANGLE
+            cornerRadius = btnRadiusPx
+            setColor(ColorUtils.setAlphaComponent(onBgColor, 24))
+            setStroke(dpToPx(1), ColorUtils.setAlphaComponent(accentColor, 90))
+        }
+        muteBtn.layoutParams = LinearLayout.LayoutParams(btnSizePx, dpToPx(38)).apply {
+            topMargin = dpToPx(2)
+        }
+        muteBtn.visibility = if (settings.muteButtonEnabled) View.VISIBLE else View.GONE
+
         handle.imageTintList = ColorStateList.valueOf(ColorUtils.setAlphaComponent(onBgColor, 180))
         badge.setTextColor(onBgColor)
-        badge.text = "${volume.percentage}%"
+        badge.text = if (volume.isMuted) "MUTE" else "${volume.percentage}%"
 
-        val anyControlVisible = settings.volumeUpEnabled || settings.volumeDownEnabled
+        val anyControlVisible = settings.volumeUpEnabled || settings.volumeDownEnabled || settings.muteButtonEnabled
         disabledNotice.setTextColor(onBgColor)
         disabledNotice.visibility = if (anyControlVisible) View.GONE else View.VISIBLE
 
@@ -436,8 +516,8 @@ class FloatingVolumeService : Service() {
 
     private fun resolvePosition(settings: VexaSettings, btnSizePx: Int): Pair<Int, Int> {
         val (screenW, screenH) = getScreenBounds()
-        val estWidth = btnSizePx + dpToPx(20)
-        val estHeight = btnSizePx * 2 + dpToPx(72)
+        val estWidth = btnSizePx + dpToPx(22)
+        val estHeight = btnSizePx * 2 + dpToPx(120)
         val margin = dpToPx(14)
 
         return when (settings.positionPreset) {

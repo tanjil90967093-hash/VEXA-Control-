@@ -164,6 +164,11 @@ class VexaViewModel(application: Application) : AndroidViewModel(application) {
         volumeController.volumeDown(showSystemUi = s.showSystemVolumeUi, vibrate = s.hapticFeedbackEnabled)
     }
 
+    fun toggleMute() {
+        val s = uiState.value.settings
+        volumeController.toggleMute(showSystemUi = s.showSystemVolumeUi, vibrate = s.hapticFeedbackEnabled)
+    }
+
     fun setVolumeLevel(level: Int) {
         volumeController.setVolumeLevel(level, showSystemUi = uiState.value.settings.showSystemVolumeUi)
     }
@@ -215,6 +220,14 @@ class VexaViewModel(application: Application) : AndroidViewModel(application) {
 
     fun updateVolumeDownEnabled(enabled: Boolean) {
         viewModelScope.launch { settingsRepository.updateVolumeDownEnabled(enabled) }
+    }
+
+    fun updateMuteButtonEnabled(enabled: Boolean) {
+        viewModelScope.launch { settingsRepository.updateMuteButtonEnabled(enabled) }
+    }
+
+    fun updateSnapToEdge(enabled: Boolean) {
+        viewModelScope.launch { settingsRepository.updateSnapToEdge(enabled) }
     }
 
     fun updateShowSystemVolumeUi(show: Boolean) {

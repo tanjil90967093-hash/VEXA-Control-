@@ -25,6 +25,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.VolumeDown
+import androidx.compose.material.icons.automirrored.rounded.VolumeOff
 import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Check
@@ -249,8 +250,10 @@ fun VexaColorSwatchPicker(
 fun LiveOverlayPreview(
     settings: VexaSettings,
     volumePercent: Int,
+    isMuted: Boolean = false,
     onTestVolumeUp: () -> Unit,
     onTestVolumeDown: () -> Unit,
+    onTestMute: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val bgColor by animateColorAsState(
@@ -351,8 +354,24 @@ fun LiveOverlayPreview(
                         }
                     }
 
+                    Box(
+                        modifier = Modifier
+                            .width(settings.buttonSizeDp.dp)
+                            .height(4.dp)
+                            .clip(CircleShape)
+                            .background(onBgColor.copy(alpha = 0.16f))
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth(fraction = (volumePercent / 100f).coerceIn(0f, 1f))
+                                .height(4.dp)
+                                .clip(CircleShape)
+                                .background(accentColor)
+                        )
+                    }
+
                     Text(
-                        text = "$volumePercent%",
+                        text = if (isMuted) "MUTE" else "$volumePercent%",
                         style = MaterialTheme.typography.labelSmall,
                         color = onBgColor
                     )
@@ -377,7 +396,29 @@ fun LiveOverlayPreview(
                         }
                     }
 
-                    if (!settings.volumeUpEnabled && !settings.volumeDownEnabled) {
+                    if (settings.muteButtonEnabled) {
+                        Surface(
+                            onClick = onTestMute,
+                            shape = buttonShape,
+                            color = if (isMuted) accentColor else onBgColor.copy(alpha = 0.12f),
+                            border = BorderStroke(1.dp, accentColor.copy(alpha = 0.45f)),
+                            modifier = Modifier
+                                .width(settings.buttonSizeDp.dp)
+                                .height(40.dp)
+                                .testTag("preview_mute_button")
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Icon(
+                                    imageVector = if (isMuted) Icons.AutoMirrored.Rounded.VolumeOff else Icons.AutoMirrored.Rounded.VolumeDown,
+                                    contentDescription = "Test mute toggle",
+                                    tint = if (isMuted) onAccentColor else onBgColor,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                            }
+                        }
+                    }
+
+                    if (!settings.volumeUpEnabled && !settings.volumeDownEnabled && !settings.muteButtonEnabled) {
                         Text(
                             text = "Controls Off",
                             style = MaterialTheme.typography.labelSmall,

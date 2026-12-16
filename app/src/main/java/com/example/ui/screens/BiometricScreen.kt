@@ -228,7 +228,7 @@ fun BiometricScreen(
                         )
                     }
                     Text(
-                        text = "Standard Android apps cannot enroll raw fingerprints into the hardware keystore or replace the system lock screen. VEXA strictly delegates verification to Android's BiometricPrompt and never captures or stores biometric imagery.",
+                        text = "Standard Android apps cannot enroll raw fingerprints, scan prints on a screen without dedicated biometric hardware, or replace the system lock screen (Keyguard) even if every permission is granted. On custom ROMs where the fingerprint sensor fails, fixing unlock requires a ROM/Vendor Fingerprint HAL patch or SystemUI integration (see About VEXA > System Edition). VEXA strictly uses official BiometricPrompt and supports Device Credential (PIN/Pattern/Password) fallback when hardware is unavailable.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )

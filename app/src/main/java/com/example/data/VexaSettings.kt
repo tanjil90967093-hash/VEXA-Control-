@@ -46,6 +46,8 @@ data class VexaSettings(
     val floatingVisible: Boolean = true,
     val volumeUpEnabled: Boolean = true,
     val volumeDownEnabled: Boolean = true,
+    val muteButtonEnabled: Boolean = true,
+    val snapToEdge: Boolean = false,
     val showSystemVolumeUi: Boolean = true,
     val hapticFeedbackEnabled: Boolean = true
 )

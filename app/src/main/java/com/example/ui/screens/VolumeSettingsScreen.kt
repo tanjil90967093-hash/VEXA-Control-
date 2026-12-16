@@ -52,9 +52,12 @@ fun VolumeSettingsScreen(
     onToggleVisible: () -> Unit,
     onTestVolumeUp: () -> Unit,
     onTestVolumeDown: () -> Unit,
+    onTestMute: () -> Unit,
     onPositionPresetSelected: (OverlayPositionPreset) -> Unit,
     onVolumeUpEnabledChange: (Boolean) -> Unit,
     onVolumeDownEnabledChange: (Boolean) -> Unit,
+    onMuteButtonEnabledChange: (Boolean) -> Unit,
+    onSnapToEdgeChange: (Boolean) -> Unit,
     onShowSystemUiChange: (Boolean) -> Unit,
     onHapticChange: (Boolean) -> Unit,
     onButtonSizeChange: (Int) -> Unit,
@@ -74,8 +77,10 @@ fun VolumeSettingsScreen(
             LiveOverlayPreview(
                 settings = settings,
                 volumePercent = uiState.volumeState.percentage,
+                isMuted = uiState.volumeState.isMuted,
                 onTestVolumeUp = onTestVolumeUp,
-                onTestVolumeDown = onTestVolumeDown
+                onTestVolumeDown = onTestVolumeDown,
+                onTestMute = onTestMute
             )
         }
 
@@ -161,6 +166,20 @@ fun VolumeSettingsScreen(
                     checked = settings.volumeDownEnabled,
                     onCheckedChange = onVolumeDownEnabledChange,
                     testTag = "toggle_volume_down"
+                )
+                VexaToggleRow(
+                    title = "Enable Quick Mute Button",
+                    description = "Adds a one-tap Mute / Unmute toggle inside the floating dock.",
+                    checked = settings.muteButtonEnabled,
+                    onCheckedChange = onMuteButtonEnabledChange,
+                    testTag = "toggle_mute_button"
+                )
+                VexaToggleRow(
+                    title = "Snap to Screen Edge on Drag",
+                    description = "Automatically docks the floating pill to the nearest left or right edge.",
+                    checked = settings.snapToEdge,
+                    onCheckedChange = onSnapToEdgeChange,
+                    testTag = "toggle_snap_to_edge"
                 )
                 VexaToggleRow(
                     title = "Show Android Volume Slider UI",
