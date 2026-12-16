@@ -1,0 +1,184 @@
+package com.example.data
+
+import android.content.Context
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.emptyPreferences
+import androidx.datastore.preferences.core.floatPreferencesKey
+import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.longPreferencesKey
+import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.preferencesDataStore
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.map
+import java.io.IOException
+
+val Context.vexaDataStore: DataStore<Preferences> by preferencesDataStore(name = "vexa_control_prefs")
+
+class SettingsRepository(private val context: Context) {
+
+    private object Keys {
+        val OVERLAY_X = intPreferencesKey("overlay_x")
+        val OVERLAY_Y = intPreferencesKey("overlay_y")
+        val POSITION_PRESET = stringPreferencesKey("position_preset")
+        val BUTTON_SIZE_DP = intPreferencesKey("button_size_dp")
+        val OPACITY = floatPreferencesKey("opacity")
+        val BUTTON_COLOR_ARGB = longPreferencesKey("button_color_argb")
+        val BACKGROUND_COLOR_ARGB = longPreferencesKey("background_color_argb")
+        val BUTTON_SHAPE = stringPreferencesKey("button_shape")
+        val BORDER_RADIUS_DP = intPreferencesKey("border_radius_dp")
+        val ICON_STYLE = stringPreferencesKey("icon_style")
+        val ANIMATIONS_ENABLED = booleanPreferencesKey("animations_enabled")
+        val THEME_MODE = stringPreferencesKey("theme_mode")
+        val FLOATING_VISIBLE = booleanPreferencesKey("floating_visible")
+        val VOLUME_UP_ENABLED = booleanPreferencesKey("volume_up_enabled")
+        val VOLUME_DOWN_ENABLED = booleanPreferencesKey("volume_down_enabled")
+        val SHOW_SYSTEM_VOLUME_UI = booleanPreferencesKey("show_system_volume_ui")
+        val HAPTIC_FEEDBACK_ENABLED = booleanPreferencesKey("haptic_feedback_enabled")
+    }
+
+    val settingsFlow: Flow<VexaSettings> = context.vexaDataStore.data
+        .catch { exception ->
+            if (exception is IOException) {
+                emit(emptyPreferences())
+            } else {
+                throw exception
+            }
+        }
+        .map { prefs ->
+            VexaSettings(
+                overlayX = prefs[Keys.OVERLAY_X] ?: 24,
+                overlayY = prefs[Keys.OVERLAY_Y] ?: 340,
+                positionPreset = prefs[Keys.POSITION_PRESET]?.let {
+                    runCatching { OverlayPositionPreset.valueOf(it) }.getOrNull()
+                } ?: OverlayPositionPreset.CENTER_RIGHT,
+                buttonSizeDp = (prefs[Keys.BUTTON_SIZE_DP] ?: 52).coerceIn(48, 76),
+                opacity = (prefs[Keys.OPACITY] ?: 0.92f).coerceIn(0.35f, 1.0f),
+                buttonColorArgb = prefs[Keys.BUTTON_COLOR_ARGB] ?: 0xFF00E5C3L,
+                backgroundColorArgb = prefs[Keys.BACKGROUND_COLOR_ARGB] ?: 0xFF111620L,
+                buttonShape = prefs[Keys.BUTTON_SHAPE]?.let {
+                    runCatching { OverlayButtonShape.valueOf(it) }.getOrNull()
+                } ?: OverlayButtonShape.ROUNDED_SQUARE,
+                borderRadiusDp = (prefs[Keys.BORDER_RADIUS_DP] ?: 16).coerceIn(0, 32),
+                iconStyle = prefs[Keys.ICON_STYLE]?.let {
+                    runCatching { OverlayIconStyle.valueOf(it) }.getOrNull()
+                } ?: OverlayIconStyle.ROUNDED,
+                animationsEnabled = prefs[Keys.ANIMATIONS_ENABLED] ?: true,
+                themeMode = prefs[Keys.THEME_MODE]?.let {
+                    runCatching { ThemeMode.valueOf(it) }.getOrNull()
+                } ?: ThemeMode.DARK,
+                floatingVisible = prefs[Keys.FLOATING_VISIBLE] ?: true,
+                volumeUpEnabled = prefs[Keys.VOLUME_UP_ENABLED] ?: true,
+                volumeDownEnabled = prefs[Keys.VOLUME_DOWN_ENABLED] ?: true,
+                showSystemVolumeUi = prefs[Keys.SHOW_SYSTEM_VOLUME_UI] ?: true,
+                hapticFeedbackEnabled = prefs[Keys.HAPTIC_FEEDBACK_ENABLED] ?: true
+            )
+        }
+
+    suspend fun updateOverlayPosition(x: Int, y: Int, preset: OverlayPositionPreset = OverlayPositionPreset.CUSTOM) {
+        context.vexaDataStore.edit { prefs ->
+            prefs[Keys.OVERLAY_X] = x
+            prefs[Keys.OVERLAY_Y] = y
+            prefs[Keys.POSITION_PRESET] = preset.name
+        }
+    }
+
+    suspend fun updatePositionPreset(preset: OverlayPositionPreset) {
+        context.vexaDataStore.edit { prefs ->
+            prefs[Keys.POSITION_PRESET] = preset.name
+        }
+    }
+
+    suspend fun updateButtonSize(sizeDp: Int) {
+        context.vexaDataStore.edit { prefs ->
+            prefs[Keys.BUTTON_SIZE_DP] = sizeDp.coerceIn(48, 76)
+        }
+    }
+
+    suspend fun updateOpacity(opacity: Float) {
+        context.vexaDataStore.edit { prefs ->
+            prefs[Keys.OPACITY] = opacity.coerceIn(0.35f, 1.0f)
+        }
+    }
+
+    suspend fun updateButtonColor(argb: Long) {
+        context.vexaDataStore.edit { prefs ->
+            prefs[Keys.BUTTON_COLOR_ARGB] = argb
+        }
+    }
+
+    suspend fun updateBackgroundColor(argb: Long) {
+        context.vexaDataStore.edit { prefs ->
+            prefs[Keys.BACKGROUND_COLOR_ARGB] = argb
+        }
+    }
+
+    suspend fun updateButtonShape(shape: OverlayButtonShape) {
+        context.vexaDataStore.edit { prefs ->
+            prefs[Keys.BUTTON_SHAPE] = shape.name
+        }
+    }
+
+    suspend fun updateBorderRadius(radiusDp: Int) {
+        context.vexaDataStore.edit { prefs ->
+            prefs[Keys.BORDER_RADIUS_DP] = radiusDp.coerceIn(0, 32)
+        }
+    }
+
+    suspend fun updateIconStyle(style: OverlayIconStyle) {
+        context.vexaDataStore.edit { prefs ->
+            prefs[Keys.ICON_STYLE] = style.name
+        }
+    }
+
+    suspend fun updateAnimationsEnabled(enabled: Boolean) {
+        context.vexaDataStore.edit { prefs ->
+            prefs[Keys.ANIMATIONS_ENABLED] = enabled
+        }
+    }
+
+    suspend fun updateThemeMode(mode: ThemeMode) {
+        context.vexaDataStore.edit { prefs ->
+            prefs[Keys.THEME_MODE] = mode.name
+        }
+    }
+
+    suspend fun updateFloatingVisible(visible: Boolean) {
+        context.vexaDataStore.edit { prefs ->
+            prefs[Keys.FLOATING_VISIBLE] = visible
+        }
+    }
+
+    suspend fun updateVolumeUpEnabled(enabled: Boolean) {
+        context.vexaDataStore.edit { prefs ->
+            prefs[Keys.VOLUME_UP_ENABLED] = enabled
+        }
+    }
+
+    suspend fun updateVolumeDownEnabled(enabled: Boolean) {
+        context.vexaDataStore.edit { prefs ->
+            prefs[Keys.VOLUME_DOWN_ENABLED] = enabled
+        }
+    }
+
+    suspend fun updateShowSystemVolumeUi(show: Boolean) {
+        context.vexaDataStore.edit { prefs ->
+            prefs[Keys.SHOW_SYSTEM_VOLUME_UI] = show
+        }
+    }
+
+    suspend fun updateHapticFeedbackEnabled(enabled: Boolean) {
+        context.vexaDataStore.edit { prefs ->
+            prefs[Keys.HAPTIC_FEEDBACK_ENABLED] = enabled
+        }
+    }
+
+    suspend fun resetToDefaults() {
+        context.vexaDataStore.edit { prefs ->
+            prefs.clear()
+        }
+    }
+}

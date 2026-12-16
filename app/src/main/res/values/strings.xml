@@ -1,0 +1,35 @@
+<resources>
+    <string name="app_name">VEXA Control</string>
+    <string name="app_tagline">Precision Floating Audio &amp; Biometric Utility</string>
+
+    <!-- Navigation Destinations -->
+    <string name="nav_home">Home</string>
+    <string name="nav_volume">Volume</string>
+    <string name="nav_biometric">Security</string>
+    <string name="nav_permissions">Access</string>
+    <string name="nav_appearance">Style</string>
+    <string name="nav_compatibility">Devices</string>
+    <string name="nav_about">About</string>
+
+    <!-- Notification Channel & Service -->
+    <string name="notification_channel_id">vexa_floating_controller</string>
+    <string name="notification_channel_name">Floating Volume Controller</string>
+    <string name="notification_channel_description">Keeps the user-enabled floating media volume overlay active above other apps.</string>
+    <string name="notification_title_active">VEXA Volume Controller Active</string>
+    <string name="notification_text_active">Floating media volume controls are active. Tap actions to toggle or stop.</string>
+    <string name="notification_action_stop">Stop Service</string>
+    <string name="notification_action_toggle_visibility">Toggle Visibility</string>
+
+    <!-- Overlay Content Descriptions -->
+    <string name="cd_volume_up">Increase media volume</string>
+    <string name="cd_volume_down">Decrease media volume</string>
+    <string name="cd_drag_handle">Drag floating volume controller</string>
+    <string name="cd_hide_overlay">Hide floating controller</string>
+    <string name="cd_hero_banner">VEXA Control hardware telemetry artwork</string>
+
+    <!-- Biometric Prompt -->
+    <string name="biometric_prompt_title">VEXA Biometric Verification</string>
+    <string name="biometric_prompt_subtitle">Verify your identity using Android BiometricPrompt</string>
+    <string name="biometric_prompt_description">Confirm your enrolled fingerprint or device credential. VEXA never accesses or stores raw biometric data.</string>
+    <string name="biometric_prompt_negative">Cancel</string>
+</resources>

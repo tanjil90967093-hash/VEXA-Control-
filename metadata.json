@@ -1,0 +1,6 @@
+{
+  "name": "VEXA Control",
+  "description": "Floating media volume controller, Android BiometricPrompt authentication, permission management, and device compatibility toolkit.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

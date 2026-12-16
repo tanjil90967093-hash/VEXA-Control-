@@ -1,0 +1,250 @@
+package com.example.ui.screens
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.Stop
+import androidx.compose.material.icons.rounded.Visibility
+import androidx.compose.material.icons.rounded.VisibilityOff
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Slider
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.unit.dp
+import com.example.data.OverlayPositionPreset
+import com.example.ui.VexaMainUiState
+import com.example.ui.components.LiveOverlayPreview
+import com.example.ui.components.VexaSectionCard
+import com.example.ui.components.VexaStatusPill
+import com.example.ui.components.VexaToggleRow
+import com.example.ui.theme.VexaStatusCaution
+import com.example.ui.theme.VexaStatusDenied
+import com.example.ui.theme.VexaStatusGranted
+import com.example.ui.theme.VexaStatusNeutral
+import kotlin.math.roundToInt
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun VolumeSettingsScreen(
+    uiState: VexaMainUiState,
+    onStartService: () -> Unit,
+    onStopService: () -> Unit,
+    onToggleVisible: () -> Unit,
+    onTestVolumeUp: () -> Unit,
+    onTestVolumeDown: () -> Unit,
+    onPositionPresetSelected: (OverlayPositionPreset) -> Unit,
+    onVolumeUpEnabledChange: (Boolean) -> Unit,
+    onVolumeDownEnabledChange: (Boolean) -> Unit,
+    onShowSystemUiChange: (Boolean) -> Unit,
+    onHapticChange: (Boolean) -> Unit,
+    onButtonSizeChange: (Int) -> Unit,
+    onOpacityChange: (Float) -> Unit
+) {
+    val settings = uiState.settings
+    val serviceRunning = uiState.serviceState.isServiceRunning
+
+    LazyColumn(
+        modifier = Modifier
+            .fillMaxSize()
+            .testTag("volume_settings_screen"),
+        contentPadding = PaddingValues(16.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
+    ) {
+        item {
+            LiveOverlayPreview(
+                settings = settings,
+                volumePercent = uiState.volumeState.percentage,
+                onTestVolumeUp = onTestVolumeUp,
+                onTestVolumeDown = onTestVolumeDown
+            )
+        }
+
+        item {
+            VexaSectionCard(
+                title = "Overlay Service Control",
+                subtitle = "Drag the floating controller directly over any app using its top grip bar.",
+                trailing = {
+                    VexaStatusPill(
+                        label = if (serviceRunning) "RUNNING" else "STOPPED",
+                        color = if (serviceRunning) VexaStatusGranted else VexaStatusNeutral
+                    )
+                }
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Button(
+                        onClick = onStartService,
+                        enabled = !serviceRunning,
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(48.dp)
+                            .testTag("volume_start_service_button")
+                    ) {
+                        Icon(Icons.Rounded.PlayArrow, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text("Start Overlay")
+                    }
+
+                    Button(
+                        onClick = onStopService,
+                        enabled = serviceRunning,
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = VexaStatusDenied,
+                            contentColor = Color.White
+                        ),
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(48.dp)
+                            .testTag("volume_stop_service_button")
+                    ) {
+                        Icon(Icons.Rounded.Stop, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text("Stop Service")
+                    }
+                }
+
+                OutlinedButton(
+                    onClick = onToggleVisible,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(48.dp)
+                        .testTag("volume_toggle_visible_button")
+                ) {
+                    Icon(
+                        imageVector = if (settings.floatingVisible) Icons.Rounded.VisibilityOff else Icons.Rounded.Visibility,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(Modifier.width(8.dp))
+                    Text(if (settings.floatingVisible) "Hide Floating Controller" else "Show Floating Controller")
+                }
+            }
+        }
+
+        item {
+            VexaSectionCard(
+                title = "Active Controls & Audio Behavior",
+                subtitle = "VEXA adjusts STREAM_MUSIC via AudioManager and respects device hardware limits."
+            ) {
+                VexaToggleRow(
+                    title = "Enable Volume Up Button",
+                    description = "Display the raise-media-volume button on the floating controller.",
+                    checked = settings.volumeUpEnabled,
+                    onCheckedChange = onVolumeUpEnabledChange,
+                    testTag = "toggle_volume_up"
+                )
+                VexaToggleRow(
+                    title = "Enable Volume Down Button",
+                    description = "Display the lower-media-volume button on the floating controller.",
+                    checked = settings.volumeDownEnabled,
+                    onCheckedChange = onVolumeDownEnabledChange,
+                    testTag = "toggle_volume_down"
+                )
+                VexaToggleRow(
+                    title = "Show Android Volume Slider UI",
+                    description = "Triggers AudioManager.FLAG_SHOW_UI feedback when buttons are pressed.",
+                    checked = settings.showSystemVolumeUi,
+                    onCheckedChange = onShowSystemUiChange,
+                    testTag = "toggle_system_volume_ui"
+                )
+                VexaToggleRow(
+                    title = "Haptic Vibration Feedback",
+                    description = "Delivers a crisp click pulse when adjusting volume.",
+                    checked = settings.hapticFeedbackEnabled,
+                    onCheckedChange = onHapticChange,
+                    testTag = "toggle_haptic_feedback"
+                )
+            }
+        }
+
+        item {
+            VexaSectionCard(
+                title = "Floating Position",
+                subtitle = "Current saved coordinates: X=${settings.overlayX}px, Y=${settings.overlayY}px",
+                trailing = {
+                    VexaStatusPill(
+                        label = settings.positionPreset.label,
+                        color = VexaStatusCaution
+                    )
+                }
+            ) {
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    OverlayPositionPreset.entries
+                        .filter { it != OverlayPositionPreset.CUSTOM }
+                        .forEach { preset ->
+                            FilterChip(
+                                selected = settings.positionPreset == preset,
+                                onClick = { onPositionPresetSelected(preset) },
+                                label = { Text(preset.label) },
+                                modifier = Modifier.testTag("preset_${preset.name.lowercase()}")
+                            )
+                        }
+                }
+            }
+        }
+
+        item {
+            VexaSectionCard(
+                title = "Dimensions & Opacity",
+                subtitle = "Quick adjustments persisted automatically via DataStore"
+            ) {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Text("Button Size", style = MaterialTheme.typography.titleSmall)
+                        Text("${settings.buttonSizeDp} dp", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+                    }
+                    Slider(
+                        value = settings.buttonSizeDp.toFloat(),
+                        onValueChange = { onButtonSizeChange(it.roundToInt()) },
+                        valueRange = 48f..76f,
+                        modifier = Modifier.testTag("volume_button_size_slider")
+                    )
+
+                    Spacer(Modifier.height(6.dp))
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Text("Transparency / Opacity", style = MaterialTheme.typography.titleSmall)
+                        Text("${(settings.opacity * 100).roundToInt()}%", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+                    }
+                    Slider(
+                        value = settings.opacity,
+                        onValueChange = onOpacityChange,
+                        valueRange = 0.35f..1.0f,
+                        modifier = Modifier.testTag("volume_opacity_slider")
+                    )
+                }
+            }
+        }
+    }
+}
