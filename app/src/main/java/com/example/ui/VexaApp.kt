@@ -341,6 +341,9 @@ fun VexaApp(
                                         onOpenAccessibilitySettings = {
                                             PermissionManager.openAccessibilitySettings(context)
                                         },
+                                        onOpenAppDetailsSettings = {
+                                            PermissionManager.openAppDetailsSettings(context)
+                                        },
                                         onOpenDisplayWakeSettings = {
                                             PermissionManager.openDisplayWakeSettings(context)
                                         },
@@ -355,6 +358,7 @@ fun VexaApp(
                                         onRequireBiometricOnWakeOrbChange = viewModel::updateRequireBiometricOnWakeOrb,
                                         onWaveToWakeChange = viewModel::updateWaveToWakeEnabled,
                                         onLiftShakeToWakeChange = viewModel::updateLiftShakeToWakeEnabled,
+                                        onAutoDockToEdgeChange = viewModel::updateAutoDockToEdge,
                                         onSnapToEdgeChange = viewModel::updateSnapToEdge,
                                         onShowSystemUiChange = viewModel::updateShowSystemVolumeUi,
                                         onHapticChange = viewModel::updateHapticFeedbackEnabled,

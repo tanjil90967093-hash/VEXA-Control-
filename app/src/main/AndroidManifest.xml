@@ -39,7 +39,7 @@
             android:launchMode="singleTop"
             android:showWhenLocked="true"
             android:turnScreenOn="true"
-            android:theme="@style/Theme.VexaControl" />
+            android:theme="@style/Theme.VexaWakeOrb" />
 
         <service
             android:name=".service.FloatingVolumeService"

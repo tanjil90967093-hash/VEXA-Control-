@@ -307,128 +307,155 @@ fun LiveOverlayPreview(
     ) {
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Text(
-                text = if (settings.floatingVisible) "LIVE OVERLAY PREVIEW" else "OVERLAY HIDDEN (PREVIEW)",
+                text = if (settings.floatingVisible) {
+                    "SPLIT OVERLAYS PREVIEW (AUTO-TUCK ${if (settings.autoDockToEdge) "ON" else "OFF"})"
+                } else {
+                    "OVERLAY HIDDEN (PREVIEW)"
+                },
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
 
-            Surface(
-                modifier = Modifier
-                    .scale(scale)
-                    .alpha(if (settings.floatingVisible) settings.opacity else 0.45f),
-                shape = containerShape,
-                color = bgColor,
-                border = BorderStroke(1.dp, accentColor.copy(alpha = 0.55f)),
-                shadowElevation = 8.dp
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(18.dp),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Column(
-                    modifier = Modifier.padding(10.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                Surface(
+                    modifier = Modifier
+                        .scale(scale)
+                        .alpha(if (settings.floatingVisible) settings.opacity else 0.45f),
+                    shape = containerShape,
+                    color = bgColor,
+                    border = BorderStroke(1.dp, accentColor.copy(alpha = 0.55f)),
+                    shadowElevation = 8.dp
                 ) {
-                    Icon(
-                        imageVector = Icons.Rounded.DragHandle,
-                        contentDescription = "Drag handle preview",
-                        tint = onBgColor.copy(alpha = 0.7f),
-                        modifier = Modifier.size(18.dp)
-                    )
+                    Column(
+                        modifier = Modifier.padding(10.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.DragHandle,
+                            contentDescription = "Drag handle preview",
+                            tint = onBgColor.copy(alpha = 0.7f),
+                            modifier = Modifier.size(18.dp)
+                        )
 
-                    if (settings.volumeUpEnabled) {
-                        Surface(
-                            onClick = onTestVolumeUp,
-                            shape = buttonShape,
-                            color = accentColor,
-                            modifier = Modifier
-                                .size(settings.buttonSizeDp.dp)
-                                .testTag("preview_volume_up_button")
-                        ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                Icon(
-                                    imageVector = upIcon,
-                                    contentDescription = "Test volume up",
-                                    tint = onAccentColor,
-                                    modifier = Modifier.size(22.dp)
-                                )
+                        if (settings.volumeUpEnabled) {
+                            Surface(
+                                onClick = onTestVolumeUp,
+                                shape = buttonShape,
+                                color = accentColor,
+                                modifier = Modifier
+                                    .size(settings.buttonSizeDp.dp)
+                                    .testTag("preview_volume_up_button")
+                            ) {
+                                Box(contentAlignment = Alignment.Center) {
+                                    Icon(
+                                        imageVector = upIcon,
+                                        contentDescription = "Test volume up",
+                                        tint = onAccentColor,
+                                        modifier = Modifier.size(22.dp)
+                                    )
+                                }
                             }
                         }
-                    }
 
-                    Box(
-                        modifier = Modifier
-                            .width(settings.buttonSizeDp.dp)
-                            .height(4.dp)
-                            .clip(CircleShape)
-                            .background(onBgColor.copy(alpha = 0.16f))
-                    ) {
                         Box(
                             modifier = Modifier
-                                .fillMaxWidth(fraction = (volumePercent / 100f).coerceIn(0f, 1f))
+                                .width(settings.buttonSizeDp.dp)
                                 .height(4.dp)
                                 .clip(CircleShape)
-                                .background(accentColor)
+                                .background(onBgColor.copy(alpha = 0.16f))
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth(fraction = (volumePercent / 100f).coerceIn(0f, 1f))
+                                    .height(4.dp)
+                                    .clip(CircleShape)
+                                    .background(accentColor)
+                            )
+                        }
+
+                        Text(
+                            text = if (isMuted) "MUTE" else "$volumePercent%",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = onBgColor
                         )
-                    }
 
-                    Text(
-                        text = if (isMuted) "MUTE" else "$volumePercent%",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = onBgColor
-                    )
-
-                    if (settings.volumeDownEnabled) {
-                        Surface(
-                            onClick = onTestVolumeDown,
-                            shape = buttonShape,
-                            color = accentColor,
-                            modifier = Modifier
-                                .size(settings.buttonSizeDp.dp)
-                                .testTag("preview_volume_down_button")
-                        ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                Icon(
-                                    imageVector = downIcon,
-                                    contentDescription = "Test volume down",
-                                    tint = onAccentColor,
-                                    modifier = Modifier.size(22.dp)
-                                )
+                        if (settings.volumeDownEnabled) {
+                            Surface(
+                                onClick = onTestVolumeDown,
+                                shape = buttonShape,
+                                color = accentColor,
+                                modifier = Modifier
+                                    .size(settings.buttonSizeDp.dp)
+                                    .testTag("preview_volume_down_button")
+                            ) {
+                                Box(contentAlignment = Alignment.Center) {
+                                    Icon(
+                                        imageVector = downIcon,
+                                        contentDescription = "Test volume down",
+                                        tint = onAccentColor,
+                                        modifier = Modifier.size(22.dp)
+                                    )
+                                }
                             }
                         }
-                    }
 
-                    if (settings.muteButtonEnabled) {
-                        Surface(
-                            onClick = onTestMute,
-                            shape = buttonShape,
-                            color = if (isMuted) accentColor else onBgColor.copy(alpha = 0.12f),
-                            border = BorderStroke(1.dp, accentColor.copy(alpha = 0.45f)),
-                            modifier = Modifier
-                                .width(settings.buttonSizeDp.dp)
-                                .height(40.dp)
-                                .testTag("preview_mute_button")
-                        ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                Icon(
-                                    imageVector = if (isMuted) Icons.AutoMirrored.Rounded.VolumeOff else Icons.AutoMirrored.Rounded.VolumeDown,
-                                    contentDescription = "Test mute toggle",
-                                    tint = if (isMuted) onAccentColor else onBgColor,
-                                    modifier = Modifier.size(18.dp)
-                                )
+                        if (settings.muteButtonEnabled) {
+                            Surface(
+                                onClick = onTestMute,
+                                shape = buttonShape,
+                                color = if (isMuted) accentColor else onBgColor.copy(alpha = 0.12f),
+                                border = BorderStroke(1.dp, accentColor.copy(alpha = 0.45f)),
+                                modifier = Modifier
+                                    .width(settings.buttonSizeDp.dp)
+                                    .height(40.dp)
+                                    .testTag("preview_mute_button")
+                            ) {
+                                Box(contentAlignment = Alignment.Center) {
+                                    Icon(
+                                        imageVector = if (isMuted) Icons.AutoMirrored.Rounded.VolumeOff else Icons.AutoMirrored.Rounded.VolumeDown,
+                                        contentDescription = "Test mute toggle",
+                                        tint = if (isMuted) onAccentColor else onBgColor,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                }
                             }
                         }
-                    }
 
-                    if (settings.powerButtonEnabled) {
-                        val powerColor = Color(0xFFEF4444)
+                        if (!settings.volumeUpEnabled && !settings.volumeDownEnabled && !settings.muteButtonEnabled) {
+                            Text(
+                                text = "Vol Off",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = onBgColor.copy(alpha = 0.8f),
+                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 4.dp)
+                            )
+                        }
+                    }
+                }
+
+                if (settings.powerButtonEnabled) {
+                    val powerColor = Color(0xFFEF4444)
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                        modifier = Modifier
+                            .scale(scale)
+                            .alpha(if (settings.floatingVisible) settings.opacity else 0.45f)
+                    ) {
                         Surface(
                             onClick = onTestPower,
-                            shape = buttonShape,
-                            color = powerColor.copy(alpha = 0.16f),
-                            border = BorderStroke(1.dp, powerColor.copy(alpha = 0.65f)),
+                            shape = CircleShape,
+                            color = bgColor.copy(alpha = 0.92f),
+                            border = BorderStroke(2.dp, powerColor.copy(alpha = 0.85f)),
+                            shadowElevation = 8.dp,
                             modifier = Modifier
-                                .size(settings.buttonSizeDp.dp)
+                                .size((settings.buttonSizeDp + 4).dp)
                                 .testTag("preview_power_button")
                         ) {
                             Box(contentAlignment = Alignment.Center) {
@@ -436,18 +463,14 @@ fun LiveOverlayPreview(
                                     imageVector = Icons.Rounded.PowerSettingsNew,
                                     contentDescription = "Test power lock action",
                                     tint = powerColor,
-                                    modifier = Modifier.size(22.dp)
+                                    modifier = Modifier.size(24.dp)
                                 )
                             }
                         }
-                    }
-
-                    if (!settings.volumeUpEnabled && !settings.volumeDownEnabled && !settings.muteButtonEnabled && !settings.powerButtonEnabled) {
                         Text(
-                            text = "Controls Off",
+                            text = "Power Orb",
                             style = MaterialTheme.typography.labelSmall,
-                            color = onBgColor.copy(alpha = 0.8f),
-                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 4.dp)
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                 }

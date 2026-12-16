@@ -99,6 +99,49 @@ fun PermissionsScreen(
             }
         }
 
+        if (!data.accessibilityGranted) {
+            item {
+                VexaSectionCard(
+                    title = "Fix 'Restricted setting' (Accessibility Blocked)",
+                    subtitle = "Android 13–16 blocks sideloaded APK Accessibility services until you allow restricted settings once.",
+                    trailing = {
+                        VexaStatusPill(
+                            label = "Action Needed",
+                            color = VexaStatusDenied
+                        )
+                    }
+                ) {
+                    Text(
+                        text = "1. Tap 'Open App Info' below to open VEXA Control settings.\n" +
+                            "2. Tap the top-right ⋮ (three-dot) menu and select 'Allow restricted settings'.\n" +
+                            "3. Tap 'Open Accessibility Settings' and turn ON 'VEXA Power & Lock Action'.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    FilledTonalButton(
+                        onClick = { onPermissionAction(PermissionActionType.APP_DETAILS_SETTINGS) },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(48.dp)
+                            .testTag("open_restricted_settings_app_info_button")
+                    ) {
+                        Icon(Icons.Rounded.Shield, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Text("Open App Info (Allow Restricted Settings)")
+                    }
+                    OutlinedButton(
+                        onClick = { onPermissionAction(PermissionActionType.ACCESSIBILITY_SETTINGS) },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(48.dp)
+                            .testTag("open_restricted_accessibility_button")
+                    ) {
+                        Text("Open Accessibility Settings")
+                    }
+                }
+            }
+        }
+
         items(data.items, key = { it.id }) { item ->
             PermissionCard(
                 item = item,

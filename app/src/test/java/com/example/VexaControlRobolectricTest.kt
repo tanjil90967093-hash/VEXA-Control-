@@ -50,8 +50,10 @@ class VexaControlRobolectricTest {
         repo.updateWakeOrbPositionPercent(76)
         repo.updateWakeOrbSizeDp(84)
         repo.updateWaveToWakeEnabled(true)
+        repo.updateAutoDockToEdge(false)
         repo.updateSnapToEdge(true)
         repo.updateOverlayPosition(120, 480)
+        repo.updatePowerOverlayPosition(210, 620)
 
         val updated = repo.settingsFlow.first()
         assertEquals(ThemeMode.LIGHT, updated.themeMode)
@@ -64,15 +66,19 @@ class VexaControlRobolectricTest {
         assertEquals(76, updated.wakeOrbPositionPercent)
         assertEquals(84, updated.wakeOrbSizeDp)
         assertTrue(updated.waveToWakeEnabled)
+        assertFalse(updated.autoDockToEdge)
         assertTrue(updated.snapToEdge)
         assertEquals(120, updated.overlayX)
         assertEquals(480, updated.overlayY)
+        assertEquals(210, updated.powerOverlayX)
+        assertEquals(620, updated.powerOverlayY)
 
         repo.resetToDefaults()
         val reset = repo.settingsFlow.first()
         assertEquals(ThemeMode.DARK, reset.themeMode)
         assertEquals(52, reset.buttonSizeDp)
         assertTrue(reset.muteButtonEnabled)
+        assertTrue(reset.autoDockToEdge)
     }
 
     @Test

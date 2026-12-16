@@ -51,6 +51,8 @@ class ExampleUnitTest {
         assertEquals(PowerActionMode.WAKE_ORB, defaults.powerActionMode)
         assertTrue(defaults.wakeOrbSizeDp >= 56)
         assertTrue(defaults.wakeOrbPositionPercent in 65..90)
+        assertTrue(defaults.autoDockToEdge)
+        assertEquals(-1, defaults.powerOverlayX)
         assertFalse(defaults.snapToEdge)
         assertEquals(ThemeMode.DARK, defaults.themeMode)
         assertEquals(OverlayButtonShape.ROUNDED_SQUARE, defaults.buttonShape)

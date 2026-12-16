@@ -61,6 +61,7 @@ fun VolumeSettingsScreen(
     onLaunchWakePad: () -> Unit,
     onOpenPowerMenu: () -> Unit,
     onOpenAccessibilitySettings: () -> Unit,
+    onOpenAppDetailsSettings: () -> Unit,
     onOpenDisplayWakeSettings: () -> Unit,
     onPositionPresetSelected: (OverlayPositionPreset) -> Unit,
     onVolumeUpEnabledChange: (Boolean) -> Unit,
@@ -73,6 +74,7 @@ fun VolumeSettingsScreen(
     onRequireBiometricOnWakeOrbChange: (Boolean) -> Unit,
     onWaveToWakeChange: (Boolean) -> Unit,
     onLiftShakeToWakeChange: (Boolean) -> Unit,
+    onAutoDockToEdgeChange: (Boolean) -> Unit,
     onSnapToEdgeChange: (Boolean) -> Unit,
     onShowSystemUiChange: (Boolean) -> Unit,
     onHapticChange: (Boolean) -> Unit,
@@ -185,22 +187,29 @@ fun VolumeSettingsScreen(
                     testTag = "toggle_volume_down"
                 )
                 VexaToggleRow(
-                    title = "Enable Floating Power Button",
-                    description = "Tap to launch AOD Wake Orb or Deep Sleep lock; long-press for Android Power Menu.",
+                    title = "Enable Standalone Floating Power Orb",
+                    description = "Adds a separate circular Power Orb you can drag anywhere independently from Volume.",
                     checked = settings.powerButtonEnabled,
                     onCheckedChange = onPowerButtonEnabledChange,
                     testTag = "toggle_power_button"
                 )
                 VexaToggleRow(
                     title = "Enable Quick Mute Button",
-                    description = "Adds a one-tap Mute / Unmute toggle inside the floating dock.",
+                    description = "Adds a one-tap Mute / Unmute toggle inside the floating Volume dock.",
                     checked = settings.muteButtonEnabled,
                     onCheckedChange = onMuteButtonEnabledChange,
                     testTag = "toggle_mute_button"
                 )
                 VexaToggleRow(
-                    title = "Snap to Screen Edge on Drag",
-                    description = "Automatically docks the floating pill to the nearest left or right edge.",
+                    title = "Auto-Tuck to Screen Edge (Idle)",
+                    description = "Slides Volume & Power into the nearest display edge after ~3s idle; tap the edge tab to pop back out.",
+                    checked = settings.autoDockToEdge,
+                    onCheckedChange = onAutoDockToEdgeChange,
+                    testTag = "toggle_auto_dock_to_edge"
+                )
+                VexaToggleRow(
+                    title = "Snap to Edge Immediately on Drop",
+                    description = "Snaps dragged widgets to the nearest left or right margin right when released.",
                     checked = settings.snapToEdge,
                     onCheckedChange = onSnapToEdgeChange,
                     testTag = "toggle_snap_to_edge"
@@ -345,6 +354,20 @@ fun VolumeSettingsScreen(
                 }
 
                 if (!accessibilityReady) {
+                    Text(
+                        text = "Seeing 'Restricted setting' when enabling VEXA Power & Lock Action? Open App Info below → tap top-right ⋮ menu → 'Allow restricted settings' → return to Accessibility.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = VexaStatusCaution
+                    )
+                    OutlinedButton(
+                        onClick = onOpenAppDetailsSettings,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(48.dp)
+                            .testTag("volume_open_restricted_app_info_button")
+                    ) {
+                        Text("Step 1: Open App Info (Allow Restricted Settings)")
+                    }
                     OutlinedButton(
                         onClick = onOpenAccessibilitySettings,
                         modifier = Modifier
@@ -352,7 +375,7 @@ fun VolumeSettingsScreen(
                             .height(48.dp)
                             .testTag("open_accessibility_setup_button")
                     ) {
-                        Text("Enable 'VEXA Power & Lock Action'")
+                        Text("Step 2: Enable 'VEXA Power & Lock Action'")
                     }
                 }
 
@@ -371,9 +394,14 @@ fun VolumeSettingsScreen(
         }
 
         item {
+            val powerPosLabel = if (settings.powerOverlayX >= 0 && settings.powerOverlayY >= 0) {
+                "Power Orb: X=${settings.powerOverlayX}px, Y=${settings.powerOverlayY}px"
+            } else {
+                "Power Orb: Auto Edge"
+            }
             VexaSectionCard(
                 title = "Floating Position",
-                subtitle = "Current saved coordinates: X=${settings.overlayX}px, Y=${settings.overlayY}px",
+                subtitle = "Volume: X=${settings.overlayX}px, Y=${settings.overlayY}px • $powerPosLabel",
                 trailing = {
                     VexaStatusPill(
                         label = settings.positionPreset.label,

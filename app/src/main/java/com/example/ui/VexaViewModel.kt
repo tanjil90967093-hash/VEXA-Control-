@@ -298,6 +298,10 @@ class VexaViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    fun updateAutoDockToEdge(enabled: Boolean) {
+        viewModelScope.launch { settingsRepository.updateAutoDockToEdge(enabled) }
+    }
+
     fun updateSnapToEdge(enabled: Boolean) {
         viewModelScope.launch { settingsRepository.updateSnapToEdge(enabled) }
     }

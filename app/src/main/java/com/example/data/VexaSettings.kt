@@ -38,6 +38,8 @@ enum class PowerActionMode(val label: String) {
 data class VexaSettings(
     val overlayX: Int = 24,
     val overlayY: Int = 340,
+    val powerOverlayX: Int = -1,
+    val powerOverlayY: Int = -1,
     val positionPreset: OverlayPositionPreset = OverlayPositionPreset.CENTER_RIGHT,
     val buttonSizeDp: Int = 52,
     val opacity: Float = 0.92f,
@@ -59,6 +61,7 @@ data class VexaSettings(
     val requireBiometricOnWakeOrb: Boolean = false,
     val waveToWakeEnabled: Boolean = false,
     val liftShakeToWakeEnabled: Boolean = false,
+    val autoDockToEdge: Boolean = true,
     val snapToEdge: Boolean = false,
     val showSystemVolumeUi: Boolean = true,
     val hapticFeedbackEnabled: Boolean = true

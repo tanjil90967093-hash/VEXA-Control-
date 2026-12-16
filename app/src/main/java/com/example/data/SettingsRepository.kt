@@ -42,6 +42,8 @@ class SettingsRepository(private val context: Context) {
     private object Keys {
         val OVERLAY_X = intPreferencesKey("overlay_x")
         val OVERLAY_Y = intPreferencesKey("overlay_y")
+        val POWER_OVERLAY_X = intPreferencesKey("power_overlay_x")
+        val POWER_OVERLAY_Y = intPreferencesKey("power_overlay_y")
         val POSITION_PRESET = stringPreferencesKey("position_preset")
         val BUTTON_SIZE_DP = intPreferencesKey("button_size_dp")
         val OPACITY = floatPreferencesKey("opacity")
@@ -63,6 +65,7 @@ class SettingsRepository(private val context: Context) {
         val REQUIRE_BIOMETRIC_ON_WAKE_ORB = booleanPreferencesKey("require_biometric_on_wake_orb")
         val WAVE_TO_WAKE_ENABLED = booleanPreferencesKey("wave_to_wake_enabled")
         val LIFT_SHAKE_TO_WAKE_ENABLED = booleanPreferencesKey("lift_shake_to_wake_enabled")
+        val AUTO_DOCK_TO_EDGE = booleanPreferencesKey("auto_dock_to_edge")
         val SNAP_TO_EDGE = booleanPreferencesKey("snap_to_edge")
         val SHOW_SYSTEM_VOLUME_UI = booleanPreferencesKey("show_system_volume_ui")
         val HAPTIC_FEEDBACK_ENABLED = booleanPreferencesKey("haptic_feedback_enabled")
@@ -80,6 +83,8 @@ class SettingsRepository(private val context: Context) {
             VexaSettings(
                 overlayX = prefs[Keys.OVERLAY_X] ?: 24,
                 overlayY = prefs[Keys.OVERLAY_Y] ?: 340,
+                powerOverlayX = prefs[Keys.POWER_OVERLAY_X] ?: -1,
+                powerOverlayY = prefs[Keys.POWER_OVERLAY_Y] ?: -1,
                 positionPreset = prefs[Keys.POSITION_PRESET]?.let {
                     runCatching { OverlayPositionPreset.valueOf(it) }.getOrNull()
                 } ?: OverlayPositionPreset.CENTER_RIGHT,
@@ -111,6 +116,7 @@ class SettingsRepository(private val context: Context) {
                 requireBiometricOnWakeOrb = prefs[Keys.REQUIRE_BIOMETRIC_ON_WAKE_ORB] ?: false,
                 waveToWakeEnabled = prefs[Keys.WAVE_TO_WAKE_ENABLED] ?: false,
                 liftShakeToWakeEnabled = prefs[Keys.LIFT_SHAKE_TO_WAKE_ENABLED] ?: false,
+                autoDockToEdge = prefs[Keys.AUTO_DOCK_TO_EDGE] ?: true,
                 snapToEdge = prefs[Keys.SNAP_TO_EDGE] ?: false,
                 showSystemVolumeUi = prefs[Keys.SHOW_SYSTEM_VOLUME_UI] ?: true,
                 hapticFeedbackEnabled = prefs[Keys.HAPTIC_FEEDBACK_ENABLED] ?: true
@@ -122,6 +128,13 @@ class SettingsRepository(private val context: Context) {
             prefs[Keys.OVERLAY_X] = x
             prefs[Keys.OVERLAY_Y] = y
             prefs[Keys.POSITION_PRESET] = preset.name
+        }
+    }
+
+    suspend fun updatePowerOverlayPosition(x: Int, y: Int) {
+        dataStore.edit { prefs ->
+            prefs[Keys.POWER_OVERLAY_X] = x
+            prefs[Keys.POWER_OVERLAY_Y] = y
         }
     }
 
@@ -248,6 +261,12 @@ class SettingsRepository(private val context: Context) {
     suspend fun updateLiftShakeToWakeEnabled(enabled: Boolean) {
         dataStore.edit { prefs ->
             prefs[Keys.LIFT_SHAKE_TO_WAKE_ENABLED] = enabled
+        }
+    }
+
+    suspend fun updateAutoDockToEdge(enabled: Boolean) {
+        dataStore.edit { prefs ->
+            prefs[Keys.AUTO_DOCK_TO_EDGE] = enabled
         }
     }
 
