@@ -56,6 +56,7 @@ class SettingsRepository(private val context: Context) {
         val VOLUME_UP_ENABLED = booleanPreferencesKey("volume_up_enabled")
         val VOLUME_DOWN_ENABLED = booleanPreferencesKey("volume_down_enabled")
         val MUTE_BUTTON_ENABLED = booleanPreferencesKey("mute_button_enabled")
+        val POWER_BUTTON_ENABLED = booleanPreferencesKey("power_button_enabled")
         val SNAP_TO_EDGE = booleanPreferencesKey("snap_to_edge")
         val SHOW_SYSTEM_VOLUME_UI = booleanPreferencesKey("show_system_volume_ui")
         val HAPTIC_FEEDBACK_ENABLED = booleanPreferencesKey("haptic_feedback_enabled")
@@ -95,6 +96,7 @@ class SettingsRepository(private val context: Context) {
                 volumeUpEnabled = prefs[Keys.VOLUME_UP_ENABLED] ?: true,
                 volumeDownEnabled = prefs[Keys.VOLUME_DOWN_ENABLED] ?: true,
                 muteButtonEnabled = prefs[Keys.MUTE_BUTTON_ENABLED] ?: true,
+                powerButtonEnabled = prefs[Keys.POWER_BUTTON_ENABLED] ?: true,
                 snapToEdge = prefs[Keys.SNAP_TO_EDGE] ?: false,
                 showSystemVolumeUi = prefs[Keys.SHOW_SYSTEM_VOLUME_UI] ?: true,
                 hapticFeedbackEnabled = prefs[Keys.HAPTIC_FEEDBACK_ENABLED] ?: true
@@ -190,6 +192,12 @@ class SettingsRepository(private val context: Context) {
     suspend fun updateMuteButtonEnabled(enabled: Boolean) {
         dataStore.edit { prefs ->
             prefs[Keys.MUTE_BUTTON_ENABLED] = enabled
+        }
+    }
+
+    suspend fun updatePowerButtonEnabled(enabled: Boolean) {
+        dataStore.edit { prefs ->
+            prefs[Keys.POWER_BUTTON_ENABLED] = enabled
         }
     }
 

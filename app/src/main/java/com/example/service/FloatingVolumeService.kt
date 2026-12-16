@@ -29,6 +29,7 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ProgressBar
 import android.widget.TextView
+import android.widget.Toast
 import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
@@ -40,6 +41,7 @@ import com.example.data.OverlayIconStyle
 import com.example.data.OverlayPositionPreset
 import com.example.data.SettingsRepository
 import com.example.data.VexaSettings
+import com.example.permissions.PermissionManager
 import com.example.volume.VolumeController
 import com.example.volume.VolumeState
 import kotlinx.coroutines.CoroutineScope
@@ -55,9 +57,9 @@ import kotlin.math.roundToInt
 class FloatingVolumeService : Service() {
 
     companion object {
-        const val ACTION_START = "com.example.vexa.ACTION_START_FLOATING"
-        const val ACTION_STOP = "com.example.vexa.ACTION_STOP_FLOATING"
-        const val ACTION_TOGGLE_VISIBILITY = "com.example.vexa.ACTION_TOGGLE_VISIBILITY"
+        const val ACTION_START = "com.vexa.control.ACTION_START_FLOATING"
+        const val ACTION_STOP = "com.vexa.control.ACTION_STOP_FLOATING"
+        const val ACTION_TOGGLE_VISIBILITY = "com.vexa.control.ACTION_TOGGLE_VISIBILITY"
         private const val NOTIFICATION_ID = 4109
 
         fun start(context: Context) {
@@ -86,6 +88,7 @@ class FloatingVolumeService : Service() {
     private var volumeUpButton: ImageButton? = null
     private var volumeDownButton: ImageButton? = null
     private var muteButton: ImageButton? = null
+    private var powerButton: ImageButton? = null
     private var volumeProgressBar: ProgressBar? = null
     private var volumeLevelBadge: TextView? = null
     private var disabledNoticeText: TextView? = null
@@ -247,6 +250,35 @@ class FloatingVolumeService : Service() {
             }
         }
 
+        val powerBtn = ImageButton(this).apply {
+            setImageResource(R.drawable.ic_overlay_power)
+            contentDescription = getString(R.string.cd_power_button)
+            scaleType = ImageView.ScaleType.CENTER_INSIDE
+            setOnClickListener { view ->
+                animatePress(view)
+                if (!VexaAccessibilityService.lockScreen()) {
+                    Toast.makeText(
+                        this@FloatingVolumeService,
+                        "Enable 'VEXA Power & Lock Action' in Accessibility settings to lock or open Power Menu.",
+                        Toast.LENGTH_LONG
+                    ).show()
+                    PermissionManager.openAccessibilitySettings(this@FloatingVolumeService)
+                }
+            }
+            setOnLongClickListener { view ->
+                animatePress(view)
+                if (!VexaAccessibilityService.openPowerMenu()) {
+                    Toast.makeText(
+                        this@FloatingVolumeService,
+                        "Enable 'VEXA Power & Lock Action' in Accessibility settings to open the Power Menu.",
+                        Toast.LENGTH_LONG
+                    ).show()
+                    PermissionManager.openAccessibilitySettings(this@FloatingVolumeService)
+                }
+                true
+            }
+        }
+
         val disabledText = TextView(this).apply {
             text = "Controls Off"
             gravity = Gravity.CENTER
@@ -261,6 +293,7 @@ class FloatingVolumeService : Service() {
         root.addView(badge)
         root.addView(downBtn)
         root.addView(muteBtn)
+        root.addView(powerBtn)
         root.addView(disabledText)
 
         attachDragListener(root, params)
@@ -273,6 +306,7 @@ class FloatingVolumeService : Service() {
             volumeUpButton = upBtn
             volumeDownButton = downBtn
             muteButton = muteBtn
+            powerButton = powerBtn
             volumeProgressBar = progress
             volumeLevelBadge = badge
             disabledNoticeText = disabledText
@@ -389,6 +423,7 @@ class FloatingVolumeService : Service() {
         val upBtn = volumeUpButton ?: return
         val downBtn = volumeDownButton ?: return
         val muteBtn = muteButton ?: return
+        val pwrBtn = powerButton ?: return
         val progressBar = volumeProgressBar ?: return
         val handle = dragHandle ?: return
         val badge = volumeLevelBadge ?: return
@@ -492,14 +527,32 @@ class FloatingVolumeService : Service() {
         }
         muteBtn.layoutParams = LinearLayout.LayoutParams(btnSizePx, dpToPx(38)).apply {
             topMargin = dpToPx(2)
+            bottomMargin = dpToPx(4)
         }
         muteBtn.visibility = if (settings.muteButtonEnabled) View.VISIBLE else View.GONE
+
+        val powerAccent = Color.parseColor("#EF4444")
+        pwrBtn.setImageResource(R.drawable.ic_overlay_power)
+        pwrBtn.imageTintList = ColorStateList.valueOf(powerAccent)
+        pwrBtn.background = GradientDrawable().apply {
+            shape = GradientDrawable.RECTANGLE
+            cornerRadius = btnRadiusPx
+            setColor(ColorUtils.setAlphaComponent(powerAccent, 36))
+            setStroke(dpToPx(1), ColorUtils.setAlphaComponent(powerAccent, 150))
+        }
+        pwrBtn.layoutParams = LinearLayout.LayoutParams(btnSizePx, btnSizePx).apply {
+            topMargin = dpToPx(2)
+        }
+        pwrBtn.visibility = if (settings.powerButtonEnabled) View.VISIBLE else View.GONE
 
         handle.imageTintList = ColorStateList.valueOf(ColorUtils.setAlphaComponent(onBgColor, 180))
         badge.setTextColor(onBgColor)
         badge.text = if (volume.isMuted) "MUTE" else "${volume.percentage}%"
 
-        val anyControlVisible = settings.volumeUpEnabled || settings.volumeDownEnabled || settings.muteButtonEnabled
+        val anyControlVisible = settings.volumeUpEnabled ||
+            settings.volumeDownEnabled ||
+            settings.muteButtonEnabled ||
+            settings.powerButtonEnabled
         disabledNotice.setTextColor(onBgColor)
         disabledNotice.visibility = if (anyControlVisible) View.GONE else View.VISIBLE
 

@@ -22,6 +22,7 @@ import com.example.permissions.PermissionManager
 import com.example.service.FloatingServiceRuntimeState
 import com.example.service.FloatingServiceStateHolder
 import com.example.service.FloatingVolumeService
+import com.example.service.VexaAccessibilityService
 import com.example.volume.VolumeController
 import com.example.volume.VolumeState
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -104,18 +105,28 @@ class VexaViewModel(application: Application) : AndroidViewModel(application) {
 
     private val _lastHapticSetting = MutableStateFlow(true)
     val lastHapticSetting: StateFlow<Boolean> = _lastHapticSetting.asStateFlow()
+    private val _lastPowerButtonSetting = MutableStateFlow(true)
 
     init {
         viewModelScope.launch {
             settingsRepository.settingsFlow.collect { settings ->
                 _lastHapticSetting.value = settings.hapticFeedbackEnabled
-                _permissionsSnapshot.value = PermissionManager.inspect(appContext, settings.hapticFeedbackEnabled)
+                _lastPowerButtonSetting.value = settings.powerButtonEnabled
+                _permissionsSnapshot.value = PermissionManager.inspect(
+                    context = appContext,
+                    hapticEnabled = settings.hapticFeedbackEnabled,
+                    powerButtonEnabled = settings.powerButtonEnabled
+                )
             }
         }
     }
 
     fun refreshSystemDiagnostics() {
-        _permissionsSnapshot.value = PermissionManager.inspect(appContext, _lastHapticSetting.value)
+        _permissionsSnapshot.value = PermissionManager.inspect(
+            context = appContext,
+            hapticEnabled = _lastHapticSetting.value,
+            powerButtonEnabled = _lastPowerButtonSetting.value
+        )
         _biometricCapabilities.value = BiometricAuthManager.inspectCapabilities(appContext)
         _compatibilityReport.value = DeviceCompatibilityAnalyzer.analyze(appContext)
     }
@@ -224,6 +235,24 @@ class VexaViewModel(application: Application) : AndroidViewModel(application) {
 
     fun updateMuteButtonEnabled(enabled: Boolean) {
         viewModelScope.launch { settingsRepository.updateMuteButtonEnabled(enabled) }
+    }
+
+    fun updatePowerButtonEnabled(enabled: Boolean) {
+        viewModelScope.launch { settingsRepository.updatePowerButtonEnabled(enabled) }
+    }
+
+    fun triggerLockScreen(onNeedsAccessibility: () -> Unit) {
+        if (!VexaAccessibilityService.lockScreen()) {
+            _statusBanner.value = "Enable 'VEXA Power & Lock Action' in Accessibility Settings to lock the screen."
+            onNeedsAccessibility()
+        }
+    }
+
+    fun triggerPowerMenu(onNeedsAccessibility: () -> Unit) {
+        if (!VexaAccessibilityService.openPowerMenu()) {
+            _statusBanner.value = "Enable 'VEXA Power & Lock Action' in Accessibility Settings to open the Power Menu."
+            onNeedsAccessibility()
+        }
     }
 
     fun updateSnapToEdge(enabled: Boolean) {

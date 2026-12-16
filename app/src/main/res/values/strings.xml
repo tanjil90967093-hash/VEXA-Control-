@@ -25,7 +25,12 @@
     <string name="cd_volume_down">Decrease media volume</string>
     <string name="cd_drag_handle">Drag floating volume controller</string>
     <string name="cd_hide_overlay">Hide floating controller</string>
+    <string name="cd_power_button">Lock screen or open power menu</string>
     <string name="cd_hero_banner">VEXA Control hardware telemetry artwork</string>
+
+    <!-- Accessibility Power Service -->
+    <string name="accessibility_service_label">VEXA Power &amp; Lock Action</string>
+    <string name="accessibility_service_description">Used exclusively when you tap the floating Power button to lock the screen or long-press to open the Android Power menu. VEXA never reads screen content or keystrokes.</string>
 
     <!-- Biometric Prompt -->
     <string name="biometric_prompt_title">VEXA Biometric Verification</string>

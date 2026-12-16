@@ -14,7 +14,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.BrightnessHigh
 import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.PowerSettingsNew
 import androidx.compose.material.icons.rounded.Stop
 import androidx.compose.material.icons.rounded.Visibility
 import androidx.compose.material.icons.rounded.VisibilityOff
@@ -53,10 +55,15 @@ fun VolumeSettingsScreen(
     onTestVolumeUp: () -> Unit,
     onTestVolumeDown: () -> Unit,
     onTestMute: () -> Unit,
+    onTestPowerLock: () -> Unit,
+    onOpenPowerMenu: () -> Unit,
+    onOpenAccessibilitySettings: () -> Unit,
+    onOpenDisplayWakeSettings: () -> Unit,
     onPositionPresetSelected: (OverlayPositionPreset) -> Unit,
     onVolumeUpEnabledChange: (Boolean) -> Unit,
     onVolumeDownEnabledChange: (Boolean) -> Unit,
     onMuteButtonEnabledChange: (Boolean) -> Unit,
+    onPowerButtonEnabledChange: (Boolean) -> Unit,
     onSnapToEdgeChange: (Boolean) -> Unit,
     onShowSystemUiChange: (Boolean) -> Unit,
     onHapticChange: (Boolean) -> Unit,
@@ -80,7 +87,8 @@ fun VolumeSettingsScreen(
                 isMuted = uiState.volumeState.isMuted,
                 onTestVolumeUp = onTestVolumeUp,
                 onTestVolumeDown = onTestVolumeDown,
-                onTestMute = onTestMute
+                onTestMute = onTestMute,
+                onTestPower = onTestPowerLock
             )
         }
 
@@ -168,6 +176,13 @@ fun VolumeSettingsScreen(
                     testTag = "toggle_volume_down"
                 )
                 VexaToggleRow(
+                    title = "Enable Floating Power Button",
+                    description = "Tap to lock screen / turn display off; long-press to open Android Power Menu.",
+                    checked = settings.powerButtonEnabled,
+                    onCheckedChange = onPowerButtonEnabledChange,
+                    testTag = "toggle_power_button"
+                )
+                VexaToggleRow(
                     title = "Enable Quick Mute Button",
                     description = "Adds a one-tap Mute / Unmute toggle inside the floating dock.",
                     checked = settings.muteButtonEnabled,
@@ -195,6 +210,70 @@ fun VolumeSettingsScreen(
                     onCheckedChange = onHapticChange,
                     testTag = "toggle_haptic_feedback"
                 )
+            }
+        }
+
+        item {
+            val accessibilityReady = uiState.permissions?.accessibilityGranted == true
+            VexaSectionCard(
+                title = "Power Button & Wake Screen Setup",
+                subtitle = "Android locks overlays behind Keyguard when the screen is off. Use Accessibility for locking/power menu and Display Wake gestures to turn the screen on.",
+                trailing = {
+                    VexaStatusPill(
+                        label = if (accessibilityReady) "READY" else "SETUP NEEDED",
+                        color = if (accessibilityReady) VexaStatusGranted else VexaStatusCaution
+                    )
+                }
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    OutlinedButton(
+                        onClick = onTestPowerLock,
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(48.dp)
+                            .testTag("test_power_lock_button")
+                    ) {
+                        Icon(Icons.Rounded.PowerSettingsNew, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text("Lock Screen")
+                    }
+                    OutlinedButton(
+                        onClick = onOpenPowerMenu,
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(48.dp)
+                            .testTag("test_power_menu_button")
+                    ) {
+                        Text("Power Menu")
+                    }
+                }
+
+                if (!accessibilityReady) {
+                    Button(
+                        onClick = onOpenAccessibilitySettings,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(48.dp)
+                            .testTag("open_accessibility_setup_button")
+                    ) {
+                        Text("Enable 'VEXA Power & Lock Action'")
+                    }
+                }
+
+                OutlinedButton(
+                    onClick = onOpenDisplayWakeSettings,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(48.dp)
+                        .testTag("open_display_wake_settings_button")
+                ) {
+                    Icon(Icons.Rounded.BrightnessHigh, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text("Display Settings (Double-Tap / Lift to Wake)")
+                }
             }
         }
 

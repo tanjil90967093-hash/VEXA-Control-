@@ -32,6 +32,7 @@ import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.DragHandle
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.KeyboardArrowUp
+import androidx.compose.material.icons.rounded.PowerSettingsNew
 import androidx.compose.material.icons.rounded.Remove
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -254,6 +255,7 @@ fun LiveOverlayPreview(
     onTestVolumeUp: () -> Unit,
     onTestVolumeDown: () -> Unit,
     onTestMute: () -> Unit = {},
+    onTestPower: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val bgColor by animateColorAsState(
@@ -418,7 +420,29 @@ fun LiveOverlayPreview(
                         }
                     }
 
-                    if (!settings.volumeUpEnabled && !settings.volumeDownEnabled && !settings.muteButtonEnabled) {
+                    if (settings.powerButtonEnabled) {
+                        val powerColor = Color(0xFFEF4444)
+                        Surface(
+                            onClick = onTestPower,
+                            shape = buttonShape,
+                            color = powerColor.copy(alpha = 0.16f),
+                            border = BorderStroke(1.dp, powerColor.copy(alpha = 0.65f)),
+                            modifier = Modifier
+                                .size(settings.buttonSizeDp.dp)
+                                .testTag("preview_power_button")
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Icon(
+                                    imageVector = Icons.Rounded.PowerSettingsNew,
+                                    contentDescription = "Test power lock action",
+                                    tint = powerColor,
+                                    modifier = Modifier.size(22.dp)
+                                )
+                            }
+                        }
+                    }
+
+                    if (!settings.volumeUpEnabled && !settings.volumeDownEnabled && !settings.muteButtonEnabled && !settings.powerButtonEnabled) {
                         Text(
                             text = "Controls Off",
                             style = MaterialTheme.typography.labelSmall,

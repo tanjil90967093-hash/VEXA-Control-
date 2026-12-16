@@ -43,6 +43,7 @@ fun AppearanceScreen(
     onTestVolumeUp: () -> Unit,
     onTestVolumeDown: () -> Unit,
     onTestMute: () -> Unit,
+    onTestPower: () -> Unit,
     onThemeModeChange: (ThemeMode) -> Unit,
     onButtonColorChange: (Long) -> Unit,
     onBackgroundColorChange: (Long) -> Unit,
@@ -71,7 +72,8 @@ fun AppearanceScreen(
                 isMuted = uiState.volumeState.isMuted,
                 onTestVolumeUp = onTestVolumeUp,
                 onTestVolumeDown = onTestVolumeDown,
-                onTestMute = onTestMute
+                onTestMute = onTestMute,
+                onTestPower = onTestPower
             )
         }
 

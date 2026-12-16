@@ -46,6 +46,7 @@ class ExampleUnitTest {
         val defaults = VexaSettings()
         assertTrue(defaults.buttonSizeDp >= 48)
         assertTrue(defaults.muteButtonEnabled)
+        assertTrue(defaults.powerButtonEnabled)
         assertFalse(defaults.snapToEdge)
         assertEquals(ThemeMode.DARK, defaults.themeMode)
         assertEquals(OverlayButtonShape.ROUNDED_SQUARE, defaults.buttonShape)

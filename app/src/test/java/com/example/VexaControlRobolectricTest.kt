@@ -44,6 +44,7 @@ class VexaControlRobolectricTest {
         repo.updateOpacity(0.75f)
         repo.updateButtonShape(OverlayButtonShape.PILL)
         repo.updateMuteButtonEnabled(false)
+        repo.updatePowerButtonEnabled(false)
         repo.updateSnapToEdge(true)
         repo.updateOverlayPosition(120, 480)
 
@@ -53,6 +54,7 @@ class VexaControlRobolectricTest {
         assertEquals(0.75f, updated.opacity, 0.01f)
         assertEquals(OverlayButtonShape.PILL, updated.buttonShape)
         assertFalse(updated.muteButtonEnabled)
+        assertFalse(updated.powerButtonEnabled)
         assertTrue(updated.snapToEdge)
         assertEquals(120, updated.overlayX)
         assertEquals(480, updated.overlayY)
@@ -67,10 +69,13 @@ class VexaControlRobolectricTest {
     @Test
     fun `permission manager reports accurate states and excluded privacy permissions`() {
         val context = ApplicationProvider.getApplicationContext<Context>()
-        val snapshot = PermissionManager.inspect(context, hapticEnabled = false)
+        val snapshot = PermissionManager.inspect(context, hapticEnabled = false, powerButtonEnabled = true)
 
         val overlayItem = snapshot.items.first { it.id == "overlay" }
         assertEquals(PermissionState.DENIED, overlayItem.state)
+
+        val accessibilityItem = snapshot.items.first { it.id == "accessibility" }
+        assertEquals(PermissionState.DENIED, accessibilityItem.state)
 
         val vibrateItem = snapshot.items.first { it.id == "vibrate" }
         assertEquals(PermissionState.NOT_REQUIRED, vibrateItem.state)
