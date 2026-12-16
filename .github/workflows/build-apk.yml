@@ -29,18 +29,31 @@ jobs:
           SDK_MANAGER="$(command -v sdkmanager || echo "${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager")"
           yes | "$SDK_MANAGER" --licenses || true
 
-      - name: Ensure debug keystore exists for CI signing
+      - name: Ensure valid debug keystore exists for CI signing
         run: |
-          if [ ! -f debug.keystore ]; then
-            if [ -f debug.keystore.base64 ]; then
-              base64 -d debug.keystore.base64 > debug.keystore
+          if [ -f .github/ci-debug.keystore.base64 ]; then
+            base64 -d .github/ci-debug.keystore.base64 > debug.keystore
+          elif [ -f debug.keystore.base64 ]; then
+            base64 -d debug.keystore.base64 > /tmp/repo-debug.keystore
+            START_DATE=$(keytool -list -rfc -keystore /tmp/repo-debug.keystore -storepass android -alias androiddebugkey | openssl x509 -noout -startdate | cut -d= -f2)
+            START_EPOCH=$(date -u -d "$START_DATE" +%s)
+            NOW_EPOCH=$(date -u +%s)
+            if [ "$NOW_EPOCH" -ge "$START_EPOCH" ]; then
+              mv /tmp/repo-debug.keystore debug.keystore
             else
-              keytool -genkeypair -v -keystore debug.keystore \
+              rm -f /tmp/repo-debug.keystore
+              keytool -genkeypair -v -keystore debug.keystore -storetype PKCS12 \
                 -storepass android -alias androiddebugkey -keypass android \
-                -keyalg RSA -keysize 2048 -validity 10000 \
+                -keyalg RSA -keysize 2048 -startdate "2024/01/01 00:00:00" -validity 10000 \
                 -dname "CN=Android Debug,O=Android,C=US"
             fi
+          elif [ ! -f debug.keystore ]; then
+            keytool -genkeypair -v -keystore debug.keystore -storetype PKCS12 \
+              -storepass android -alias androiddebugkey -keypass android \
+              -keyalg RSA -keysize 2048 -startdate "2024/01/01 00:00:00" -validity 10000 \
+              -dname "CN=Android Debug,O=Android,C=US"
           fi
+          keytool -list -v -keystore debug.keystore -storepass android | grep -E "Alias name:|Valid from:|SHA256:"
 
       - name: Make Gradle wrapper executable
         run: chmod +x ./gradlew
@@ -56,18 +69,47 @@ jobs:
       - name: Build Debug APK
         run: ./gradlew :app:assembleDebug --no-daemon --stacktrace
 
-      - name: Verify APK output exists
+      - name: Align, sign (v1+v2+v3), and verify APK
         run: |
-          if [ ! -f app/build/outputs/apk/debug/app-debug.apk ]; then
-            echo "ERROR: Expected APK not found at app/build/outputs/apk/debug/app-debug.apk"
+          RAW_APK="app/build/outputs/apk/debug/app-debug.apk"
+          if [ ! -f "$RAW_APK" ]; then
+            echo "ERROR: Expected APK not found at $RAW_APK"
             exit 1
           fi
-          ls -lh app/build/outputs/apk/debug/app-debug.apk
+          SDK_ROOT="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
+          BT_DIR=$(ls -d "${SDK_ROOT}/build-tools/"* | sort -V | tail -n 1)
+          mkdir -p dist
+          "$BT_DIR/zipalign" -P 16 -f 4 "$RAW_APK" dist/VEXA-Control-aligned.apk
+          "$BT_DIR/apksigner" sign \
+            --ks debug.keystore \
+            --ks-pass pass:android \
+            --ks-key-alias androiddebugkey \
+            --key-pass pass:android \
+            --min-sdk-version 21 \
+            --v1-signing-enabled true \
+            --v2-signing-enabled true \
+            --v3-signing-enabled true \
+            --out dist/VEXA-Control-debug.apk \
+            dist/VEXA-Control-aligned.apk
+          rm -f dist/VEXA-Control-aligned.apk
+          cp dist/VEXA-Control-debug.apk "$RAW_APK"
+          "$BT_DIR/zipalign" -c -P 16 4 dist/VEXA-Control-debug.apk
+          "$BT_DIR/apksigner" verify --verbose --print-certs dist/VEXA-Control-debug.apk
+          "$BT_DIR/aapt2" dump badging dist/VEXA-Control-debug.apk | head -n 5
+          ls -lh dist/VEXA-Control-debug.apk
 
-      - name: Upload VEXA Control Debug APK
+      - name: Upload VEXA Control APK (Direct Download, No ZIP)
+        uses: actions/upload-artifact@v7
+        with:
+          path: dist/VEXA-Control-debug.apk
+          archive: false
+          retention-days: 30
+          if-no-files-found: error
+
+      - name: Upload VEXA Control Debug APK (ZIP Archive)
         uses: actions/upload-artifact@v7
         with:
           name: VEXA-Control-debug-apk
-          path: app/build/outputs/apk/debug/app-debug.apk
+          path: dist/VEXA-Control-debug.apk
           retention-days: 30
           if-no-files-found: error
